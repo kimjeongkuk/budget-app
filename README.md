@@ -16,7 +16,13 @@
 
 ## 2. 실행 방법
 
-구현 후 작성
+저장소 폴더(`budget-app`)에서 실행합니다. 설치할 것은 없습니다.
+
+```powershell
+python -m budget_app <command> [options]
+python -m budget_app --help
+python -m budget_app <command> --help
+```
 
 ## 3. 저장 파일 위치와 형식
 
@@ -46,9 +52,9 @@ UTF-8, 헤더 포함
 | 순서 | 항목 | 상태 | 증적 |
 | --- | --- | --- | --- |
 | 0 | 개발 환경과 저장소 준비 | 완료 | 7-0 |
-| 1 | 실행 및 입력 방식 | 예정 | |
-| 2 | 데이터 모델 | 진행 중 | |
-| 3 | 입력 검증 | 예정 | |
+| 1 | 실행 및 입력 방식 | 기본 구조 완료 (나머지 명령은 각 단계에서 추가) | 7-1 |
+| 2 | 데이터 모델 | 완료 | 7-2 |
+| 3 | 입력 검증 | 검증 함수 완료 (명령 연결은 각 단계에서 진행) | 7-3 |
 | 4 | 저장 정책 | 예정 | |
 | 5 | 초기 실행 | 예정 | |
 | 6 | add | 예정 | |
@@ -109,6 +115,59 @@ branch 'main' set up to track 'origin/main'.
 
 ![첫 커밋과 푸시](docs/screenshots/05-first-commit-push.png)
 
+### 7-1. 실행 및 입력 방식 (2026-12-23)
+
+- `__main__.py`: `python -m budget_app` 실행 시 가장 먼저 실행되며, `main()`의 반환값을 종료 코드로 사용합니다.
+- `cli.py`: `argparse`로 명령과 옵션을 해석합니다. `--help` 화면은 `argparse`가 만들어 줍니다.
+- 옵션 표기는 `--`로 통일했습니다.
+- 현재 등록한 명령은 `add`, `list`, `delete`이며, 실제 기능은 각 단계에서 구현합니다.
+
+| 시험 | 결과 |
+| --- | --- |
+| `--help` | 명령 3개와 공통 옵션 `--data-dir` 표시 |
+| `delete --help` | 필수 옵션 `--id` 설명 표시 |
+| `delete` (옵션 누락) | 필수 옵션이 없다는 오류로 차단 |
+| `list --limit 3` | 명령과 옵션을 인식하고 준비 중 안내 출력 |
+
+![실행 방식 확인](docs/screenshots/06-cli-help.png)
+
+### 7-2. 데이터 모델 (2026-12-23)
+
+`models.py`의 `Transaction`은 거래 1건을 나타내는 `dataclass`입니다.
+
+| 필드 | 타입 | 필수 | 설명 |
+| --- | --- | --- | --- |
+| id | str | Y | 거래 번호 |
+| type | str | Y | income / expense |
+| date | str | Y | YYYY-MM-DD |
+| amount | int | Y | 양의 정수 |
+| category | str | Y | 카테고리 |
+| memo | str | N | 기본값: 빈 문자열 |
+| tags | list[str] | N | 기본값: 빈 리스트 |
+
+memo와 tags를 생략해도 기본값이 채워지는 것을 확인했습니다.
+
+![Transaction 모델 확인](docs/screenshots/08-transaction-model.png)
+
+### 7-3. 입력 검증 (2026-12-23)
+
+`validators.py`에서 입력값을 검사합니다. 잘못된 값이면 원인과 해결 힌트를 담은 `InputError`가 발생합니다.
+
+| 함수 | 막는 값의 예 |
+| --- | --- |
+| `parse_date` | 2024-13-40, 2024-02-30, 2024-1-5 |
+| `parse_type` | income / expense 이외의 값 |
+| `parse_amount` | 0, -500, 3.5, abc |
+| `parse_category` | 등록되지 않은 카테고리 |
+
+표준 라이브러리 `unittest`로 시험 5개를 실행해 모두 통과했습니다.
+
+```powershell
+python -m unittest discover tests -v
+```
+
+![입력 검증 시험 결과](docs/screenshots/09-validator-tests.png)
+
 ## 8. 트러블슈팅
 
 ### 8-1. `git clone`에서 Repository not found
@@ -133,3 +192,13 @@ branch 'main' set up to track 'origin/main'.
 - **확인**: 프롬프트 경로가 `...\Projects\react-crud-app>`이었고, `git status`도 React 프로젝트의 상태를 보여 주었습니다.
 - **해결**: 상위 `Projects` 폴더로 이동한 뒤 clone했습니다.
 - **배운 점**: 저장소 안에 다른 저장소가 들어가지 않도록, clone 전에 현재 위치를 확인합니다.
+
+### 8-3. `python -m budget_app --help`에 아무것도 나오지 않음
+
+- **문제**: 명령을 실행해도 오류도 출력도 없었습니다.
+- **원인 가설**: 가장 먼저 실행되는 `__main__.py`가 비어 있습니다.
+- **확인**: 파일 목록에서 `__main__.py`의 크기가 `0`이었습니다. 이후 코드를 넣으려고 파일을 열 때 이름을 `__amin__.py`로 잘못 입력해 다른 파일이 생긴 것도 발견했습니다.
+- **해결**: `__main__.py`에 코드를 저장한 뒤 도움말이 정상 출력되었습니다.
+- **배운 점**: `python -m 패키지`는 `__main__.py`라는 정확한 이름의 파일만 실행합니다.
+
+![파일 이름 오타](docs/screenshots/07-filename-typo.png)
