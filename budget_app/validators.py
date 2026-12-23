@@ -1,0 +1,49 @@
+"""입력 검증: 사용자가 입력한 글자를 검사하고 올바른 값으로 바꾼다."""
+
+from datetime import datetime
+
+
+class InputError(ValueError):
+    """잘못된 입력. 원인(message)과 해결 힌트(hint)를 함께 담는다."""
+
+    def __init__(self, message: str, hint: str) -> None:
+        super().__init__(message)
+        self.hint = hint
+
+
+def parse_date(text: str) -> str:
+    """YYYY-MM-DD 형식이며 실제로 있는 날짜인지 검사한다."""
+    text = text.strip()  # 앞뒤 공백 제거
+    try:
+        parsed = datetime.strptime(text, "%Y-%m-%d")
+    except ValueError:
+        parsed = None
+    # 2024-1-5처럼 자릿수가 모자란 날짜도 막는다 (글자 순서 = 날짜 순서가 되도록)
+    if parsed is None or parsed.strftime("%Y-%m-%d") != text:
+        raise InputError("날짜가 올바르지 않습니다.", "YYYY-MM-DD 형식으로 입력하세요. 예: 2024-01-15")
+    return text
+
+
+def parse_type(text: str) -> str:
+    """income 또는 expense만 허용한다."""
+    text = text.strip().lower()  # Income처럼 대문자로 써도 받아 준다
+    if text not in ("income", "expense"):
+        raise InputError("허용되지 않은 타입입니다.", "income(수입) 또는 expense(지출)를 입력하세요.")
+    return text
+
+
+def parse_amount(text: str) -> int:
+    """1 이상의 정수만 허용한다."""
+    text = text.strip().replace(",", "")  # 15,000처럼 쉼표를 써도 받아 준다
+    # isdigit()은 숫자로만 된 글자인지 검사하므로 -500, 3.5, abc가 모두 걸린다
+    if not (text.isascii() and text.isdigit()) or int(text) == 0:
+        raise InputError("금액이 올바르지 않습니다.", "1 이상의 정수를 입력하세요. 예: 15000")
+    return int(text)
+
+
+def parse_category(text: str, registered: list[str]) -> str:
+    """등록된 카테고리인지 검사한다."""
+    text = text.strip()
+    if text not in registered:
+        raise InputError("등록되지 않은 카테고리입니다.", f"사용 가능: {', '.join(registered)}")
+    return text
