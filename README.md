@@ -26,7 +26,15 @@ python -m budget_app <command> --help
 
 ## 3. 저장 파일 위치와 형식
 
-구현 후 작성
+- 기본 위치: `./data` (`--data-dir` 옵션으로 변경)
+- 형식: JSONL (한 줄에 데이터 1건, UTF-8)
+- `data` 폴더는 개인 데이터이므로 `.gitignore`로 GitHub 업로드를 막았습니다.
+
+| 파일 | 내용 | 한 줄의 예 |
+| --- | --- | --- |
+| `transactions.jsonl` | 거래 | `{"id": "TX-000001", "type": "expense", "date": "2024-01-15", "amount": 15000, "category": "food", "memo": "점심", "tags": ["meal"]}` |
+| `categories.jsonl` | 카테고리 | `{"name": "food"}` |
+| `budgets.jsonl` | 월 예산 | `{"month": "2024-01", "amount": 500000}` |
 
 ## 4. 주요 명령 예시
 
@@ -55,7 +63,7 @@ UTF-8, 헤더 포함
 | 1 | 실행 및 입력 방식 | 기본 구조 완료 (나머지 명령은 각 단계에서 추가) | 7-1 |
 | 2 | 데이터 모델 | 완료 | 7-2 |
 | 3 | 입력 검증 | 검증 함수 완료 (명령 연결은 각 단계에서 진행) | 7-3 |
-| 4 | 저장 정책 | 예정 | |
+| 4 | 저장 정책 | 완료 | 7-4 |
 | 5 | 초기 실행 | 예정 | |
 | 6 | add | 예정 | |
 | 7 | list | 예정 | |
@@ -97,6 +105,12 @@ warning: You appear to have cloned an empty repository.
 빈 저장소를 복제했다는 안내이며 오류가 아닙니다.
 
 ![clone 성공](docs/screenshots/03-clone-success.png)
+
+**VS Code 작업 폴더 신뢰 설정**
+
+처음 연 폴더라 제한 모드(Restricted Mode)로 열려, 직접 만든 폴더임을 확인하고 신뢰하도록 설정했습니다.
+
+![작업 폴더 신뢰 설정](docs/screenshots/12-workspace-trust.png)
 
 **`.gitignore`, `README.md` 생성**
 
@@ -168,6 +182,24 @@ python -m unittest discover tests -v
 
 ![입력 검증 시험 결과](docs/screenshots/09-validator-tests.png)
 
+### 7-4. 저장 정책 (2026-12-24)
+
+`storage.py`가 파일 읽기와 쓰기를 전담합니다.
+
+| 클래스 | 저장 파일 |
+| --- | --- |
+| `TransactionRepository` | `transactions.jsonl` |
+| `CategoryStore` | `categories.jsonl` |
+| `BudgetStore` | `budgets.jsonl` |
+
+- **스트리밍 읽기**: `read_jsonl()`은 `yield`를 사용하는 제너레이터입니다. 한 번에 한 줄만 메모리에 올리므로 파일이 커져도 메모리 사용량이 거의 늘지 않습니다.
+- **원자적 교체**: `rewrite_jsonl()`은 임시 파일에 모두 쓴 뒤 `os.replace()`로 바꿉니다. 쓰는 도중 실패해도 원본이 남습니다.
+- **손상 감지**: 읽을 수 없는 줄이 있으면 파일 이름과 줄 번호, 해결 힌트를 담은 오류를 냅니다.
+
+저장소 시험 6개를 추가해 기존 5개와 함께 11개가 모두 통과했습니다. 시험은 임시 폴더에서 실행되어 실제 데이터를 건드리지 않습니다.
+
+![저장소 시험 결과](docs/screenshots/10-storage-tests.png)
+
 ## 8. 트러블슈팅
 
 ### 8-1. `git clone`에서 Repository not found
@@ -202,3 +234,26 @@ python -m unittest discover tests -v
 - **배운 점**: `python -m 패키지`는 `__main__.py`라는 정확한 이름의 파일만 실행합니다.
 
 ![파일 이름 오타](docs/screenshots/07-filename-typo.png)
+
+### 8-4. `Expand-Archive`에서 경로가 없다는 오류
+
+- **문제**: 증적 파일의 압축을 풀 때 `ArchiveCmdletPathNotFound` 오류가 났고, 이어진 커밋은 `nothing to commit`으로 끝났습니다.
+- **원인 가설**: 압축 파일이 다운로드 폴더에 없습니다.
+- **확인**: `dir`로 다운로드 폴더를 조회했을 때 해당 파일이 나오지 않았습니다.
+- **해결**: 파일을 먼저 다운로드하고 `dir`로 확인한 뒤 압축을 풀어 정상 처리했습니다.
+- **배운 점**: 앞 명령이 실패하면 다음 명령으로 넘어가지 않고 원인부터 확인합니다.
+
+![압축 파일 경로 오류](docs/screenshots/11-zip-not-found.png)
+
+## 9. 커밋 이력
+
+| 날짜 | 커밋 | 내용 |
+| --- | --- | --- |
+| 2026-12-23 | `694f7f2` | Docs: README와 .gitignore 추가 |
+| 2026-12-23 | `00e4e55` | Docs: 환경 준비 수행 기록과 증적 추가 |
+| 2026-12-23 | `215622d` | Feat: 명령줄 실행 구조와 도움말 구현 |
+| 2026-12-23 | `234d564` | Feat: 거래 데이터 모델 추가 |
+| 2026-12-23 | `8cee833` | Feat: 입력 검증과 시험 코드 추가 |
+| 2026-12-23 | `b65ffbd` | Docs: 1~3번 수행 기록과 증적 추가 |
+
+이후 커밋은 다음 문서 갱신 때 추가합니다.
