@@ -61,6 +61,12 @@ python -m budget_app summary --month 2026-12 --top 3
 python -m budget_app budget set --month 2026-12 --amount 500000
 python -m budget_app budget list
 
+# 카테고리 관리 (add는 이름을 생략하면 대화형으로 입력)
+python -m budget_app category add
+python -m budget_app category list
+python -m budget_app category remove hobby
+python -m budget_app category remove rent --replace etc
+
 # 거래 수정 (옵션 방식: 입력한 항목만 바뀜)
 python -m budget_app update --id TX-000001 --amount 13000 --memo "저녁"
 
@@ -102,7 +108,7 @@ UTF-8, 헤더 포함
 | 9 | search | 완료 | 7-9 |
 | 10 | summary | 완료 | 7-10 |
 | 11 | budget | 완료 | 7-11 |
-| 12 | category | 예정 | |
+| 12 | category | 완료 | 7-12 |
 | 13 | import / export | 예정 | |
 | 14 | 데코레이터 | 예정 | |
 | 15 | 예외 처리 및 종료 코드 | 예정 | |
@@ -359,6 +365,26 @@ delete --id <id>
 
 ![예산 사용률과 초과 경고](docs/screenshots/21-budget.png)
 
+### 7-12. category: 카테고리 관리 (2026-12-28)
+
+- `category add`는 이름을 물어보며, `category add hobby`처럼 바로 지정할 수도 있습니다. 빈 이름과 중복 이름은 막습니다.
+- **사용 중인 카테고리 삭제**: 그냥 삭제하면 막고, `--replace <대체 카테고리>`를 지정하면 거래를 옮긴 뒤 삭제합니다.
+- 거래를 먼저 옮기고 카테고리를 나중에 지웁니다. 도중에 멈춰도 없는 카테고리를 쓰는 거래가 생기지 않습니다.
+
+| 시험 | 결과 |
+| --- | --- |
+| `category add` 후 `hobby` 입력 | 저장 완료 |
+| `category add hobby` 다시 실행 | 중복 오류와 힌트 출력 |
+| 사용하지 않는 `hobby` 삭제 | 바로 삭제 |
+| 등록되지 않은 이름 삭제 | 오류와 사용 가능 목록 출력 |
+| 사용 중인 `rent` 삭제 | 사용 건수와 함께 삭제 차단 |
+| `rent`를 `etc`로 대체해 삭제 | 거래 1건 이동 후 삭제, 검색으로 이동 확인 |
+| 자동 시험 | 카테고리 시험 1개를 추가해 19개 모두 통과 |
+
+![카테고리 추가와 목록](docs/screenshots/22-category-add.png)
+
+![카테고리 삭제와 대체](docs/screenshots/23-category-remove.png)
+
 ## 8. 트러블슈팅
 
 ### 8-1. `git clone`에서 Repository not found
@@ -438,5 +464,7 @@ delete --id <id>
 | 2026-12-28 | `b26dcba` | Docs: 검색 수행 기록과 증적 추가 |
 | 2026-12-28 | `2bef1f4` | Feat: 월별 요약과 지출 상위 카테고리 구현 |
 | 2026-12-28 | `dc33867` | Docs: 월별 요약 수행 기록과 증적 추가 |
+| 2026-12-28 | `7e50b4c` | Feat: 월 예산 설정과 초과 경고 구현 |
+| 2026-12-28 | `3b02fb0` | Docs: 예산 수행 기록과 증적 추가 |
 
 이후 커밋은 다음 문서 갱신 때 추가합니다.
