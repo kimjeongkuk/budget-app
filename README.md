@@ -64,7 +64,7 @@ UTF-8, 헤더 포함
 | 2 | 데이터 모델 | 완료 | 7-2 |
 | 3 | 입력 검증 | 검증 함수 완료 (명령 연결은 각 단계에서 진행) | 7-3 |
 | 4 | 저장 정책 | 완료 | 7-4 |
-| 5 | 초기 실행 | 예정 | |
+| 5 | 초기 실행 | 완료 | 7-5 |
 | 6 | add | 예정 | |
 | 7 | list | 예정 | |
 | 8 | update / delete | 예정 | |
@@ -200,6 +200,22 @@ python -m unittest discover tests -v
 
 ![저장소 시험 결과](docs/screenshots/10-storage-tests.png)
 
+### 7-5. 초기 실행 (2026-12-28)
+
+미션의 선택지 중 **안 A(기본 카테고리 자동 생성)** 로 정했습니다. 처음 실행해도 바로 거래를 입력할 수 있기 때문입니다.
+
+- 명령을 실행하면 `service.py`의 `BudgetService.initialize()`가 저장 폴더와 파일 3개를 준비합니다.
+- 카테고리 파일이 비어 있으면 `food`, `transport`, `rent`, `salary`, `etc`를 만들고 안내 문구를 출력합니다.
+- 이미 카테고리가 있으면 기존 데이터를 바꾸지 않습니다.
+
+`--data-dir`로 새 폴더를 지정해 확인했습니다. 첫 실행에만 초기화 문구가 나옵니다.
+
+![초기 실행](docs/screenshots/13-initialize.png)
+
+기본 폴더 `data`에도 파일 3개가 생성되었고, `git status`에는 `data`가 나오지 않아 GitHub 업로드 대상에서 제외된 것을 확인했습니다.
+
+![저장 파일 3개와 git status](docs/screenshots/14-data-files.png)
+
 ## 8. 트러블슈팅
 
 ### 8-1. `git clone`에서 Repository not found
@@ -255,5 +271,7 @@ python -m unittest discover tests -v
 | 2026-12-23 | `234d564` | Feat: 거래 데이터 모델 추가 |
 | 2026-12-23 | `8cee833` | Feat: 입력 검증과 시험 코드 추가 |
 | 2026-12-23 | `b65ffbd` | Docs: 1~3번 수행 기록과 증적 추가 |
+| 2026-12-24 | `bbe91f1` | Feat: JSONL 저장소와 제너레이터 읽기 구현 |
+| 2026-12-24 | `421b1d5` | Docs: 저장 정책 수행 기록과 누락 증적 보완 |
 
 이후 커밋은 다음 문서 갱신 때 추가합니다.
