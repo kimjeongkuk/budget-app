@@ -60,3 +60,9 @@ def parse_category(text: str, registered: list[str]) -> str:
 def parse_tags(text: str) -> list[str]:
     """쉼표로 구분된 태그를 리스트로 바꾼다. 빈 칸은 버린다."""
     return [tag.strip() for tag in text.split(",") if tag.strip()]
+
+
+def check_period(date_from: str | None, date_to: str | None) -> None:
+    """시작일이 종료일보다 늦으면 오류를 낸다."""
+    if date_from and date_to and date_from > date_to:
+        raise InputError("시작일이 종료일보다 늦습니다.", "--from에는 --to보다 빠르거나 같은 날짜를 입력하세요.")

@@ -6,10 +6,12 @@ from pathlib import Path
 from typing import TypeVar
 
 from budget_app.formatter import format_transaction
+from budget_app.models import SearchFilter
 from budget_app.service import DEFAULT_CATEGORIES, BudgetService
 from budget_app.storage import StorageError
 from budget_app.validators import (
     InputError,
+    check_period,
     parse_amount,
     parse_category,
     parse_count,
@@ -39,6 +41,16 @@ def build_parser() -> argparse.ArgumentParser:
     # list: 숫자인지는 parse_count가 검사해 한국어 오류와 힌트를 보여 준다
     list_parser = commands.add_parser("list", help="거래 목록 (최신순)")
     list_parser.add_argument("--limit", default="10", help="출력할 건수 (기본값: 10)")
+
+    # search: 입력한 조건을 모두 만족하는 거래만 찾는다
+    search_parser = commands.add_parser("search", help="거래 검색 (최신순)")
+    # from은 파이썬 예약어라 args.from으로 쓸 수 없어 dest로 다른 이름을 준다
+    search_parser.add_argument("--from", dest="date_from", help="시작일 (YYYY-MM-DD)")
+    search_parser.add_argument("--to", dest="date_to", help="종료일 (YYYY-MM-DD)")
+    search_parser.add_argument("--category", help="카테고리")
+    search_parser.add_argument("--type", help="타입 (income/expense)")
+    search_parser.add_argument("-q", "--query", help="메모에 포함된 글자")
+    search_parser.add_argument("--tag", help="태그")
 
     # update: 옵션 방식. 입력한 옵션의 항목만 바꾼다 (입력하지 않으면 None)
     update_parser = commands.add_parser("update", help="거래 수정 (옵션 방식)")
@@ -93,6 +105,30 @@ def run_list(service: BudgetService, limit_text: str) -> int:
     return 0
 
 
+def optional(text: str | None, parse: Callable[[str], T]) -> T | None:
+    """옵션을 입력했을 때만 검증한다. 입력하지 않았으면 None."""
+    return None if text is None else parse(text)
+
+
+def run_search(service: BudgetService, args: argparse.Namespace) -> int:
+    """조건에 맞는 거래를 최신순으로 출력한다."""
+    names = service.categories.names()
+    condition = SearchFilter(
+        date_from=optional(args.date_from, parse_date),
+        date_to=optional(args.date_to, parse_date),
+        category=optional(args.category, lambda text: parse_category(text, names)),
+        type=optional(args.type, parse_type),
+        keyword=args.query,
+        tag=args.tag,
+    )
+    check_period(condition.date_from, condition.date_to)
+    items = service.search(condition)
+    for item in items:
+        print(format_transaction(item))
+    print(f"[검색 결과] {len(items)}건")
+    return 0
+
+
 def run_update(service: BudgetService, args: argparse.Namespace) -> int:
     """입력한 옵션만 검증해 거래를 수정한다."""
     names = service.categories.names()
@@ -137,6 +173,8 @@ def main() -> int:
             return run_add(service)
         if args.command == "list":
             return run_list(service, args.limit)
+        if args.command == "search":
+            return run_search(service, args)
         if args.command == "update":
             return run_update(service, args)
         if args.command == "delete":

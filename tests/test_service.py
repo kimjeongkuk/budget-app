@@ -4,6 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from budget_app.models import SearchFilter
 from budget_app.service import BudgetService
 from budget_app.validators import InputError
 
@@ -36,6 +37,18 @@ class ServiceTest(unittest.TestCase):
         with self.assertRaises(InputError):
             self.service.delete_transaction("TX-999999")
         self.assertEqual(len(self.service.list_recent(10)), 2)
+
+    def test_조건으로_검색한다(self) -> None:
+        third = self.service.add_transaction("2026-01-03", "income", "salary", 9000, "월급", ["회사"])
+        search = self.service.search
+        self.assertEqual(search(SearchFilter(date_from="2026-01-02")), [third, self.second])
+        self.assertEqual(search(SearchFilter(date_to="2026-01-01")), [self.first])
+        self.assertEqual(search(SearchFilter(category="rent")), [self.second])
+        self.assertEqual(search(SearchFilter(type="income")), [third])
+        self.assertEqual(search(SearchFilter(keyword="아침")), [self.first])
+        self.assertEqual(search(SearchFilter(tag="회사")), [third])
+        # 조건이 여러 개면 모두 만족해야 한다
+        self.assertEqual(search(SearchFilter(type="expense", keyword="월급")), [])
 
 
 if __name__ == "__main__":

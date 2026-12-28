@@ -1,10 +1,11 @@
 """서비스 계층: 저장소들을 이용해 가계부의 규칙을 처리한다."""
 
 import heapq
+from collections.abc import Iterator
 from dataclasses import replace
 from pathlib import Path
 
-from budget_app.models import Transaction
+from budget_app.models import SearchFilter, Transaction
 from budget_app.storage import BudgetStore, CategoryStore, TransactionRepository
 from budget_app.validators import InputError
 
@@ -75,3 +76,15 @@ class BudgetService:
         target = self.get_transaction(id_)
         self.transactions.delete(id_)
         return target
+
+    def iter_matching(self, condition: SearchFilter) -> Iterator[Transaction]:
+        """조건에 맞는 거래만 한 건씩 내보내는 제너레이터."""
+        for item in self.transactions.iter_all():
+            if condition.matches(item):
+                yield item
+
+    def search(self, condition: SearchFilter) -> list[Transaction]:
+        """조건에 맞는 거래를 최신순으로 돌려준다. 맞지 않는 거래는 메모리에 남기지 않는다."""
+        return sorted(
+            self.iter_matching(condition), key=lambda item: (item.date, item.id), reverse=True
+        )
