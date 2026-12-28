@@ -74,11 +74,11 @@ class ServiceTest(unittest.TestCase):
         with self.assertRaises(InputError):
             self.service.remove_category("food", None)
         self.assertIn("food", self.service.categories.names())
-        self.assertEqual(self.service.remove_category("food", "etc"), 1)
+        self.assertEqual(self.service.remove_category("food", "etc"), (1, 0))
         self.assertNotIn("food", self.service.categories.names())
         self.assertEqual(self.service.get_transaction(self.first.id).category, "etc")
         # 사용하지 않는 카테고리는 바로 삭제된다
-        self.assertEqual(self.service.remove_category("salary", None), 0)
+        self.assertEqual(self.service.remove_category("salary", None), (0, 0))
 
 
 if __name__ == "__main__":

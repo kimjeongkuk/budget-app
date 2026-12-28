@@ -62,3 +62,15 @@ class Summary:
     def top_categories(self, limit: int) -> list[tuple[str, int]]:
         """지출이 큰 카테고리부터 limit개를 돌려준다."""
         return sorted(self.by_category.items(), key=lambda pair: pair[1], reverse=True)[:limit]
+
+
+@dataclass
+class RecurringRule:
+    """매월 반복되는 내역의 규칙 (예: 월세, 월급)."""
+
+    id: str        # 규칙 번호 (예: RC-000001)
+    type: str      # income 또는 expense
+    day: int       # 매월 며칠 (1~31)
+    amount: int
+    category: str
+    memo: str = ""

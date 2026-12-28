@@ -7,7 +7,7 @@ from pathlib import Path
 
 from budget_app.validators import InputError
 
-DATA_FILES = ("transactions.jsonl", "categories.jsonl", "budgets.jsonl")
+DATA_FILES = ("transactions.jsonl", "categories.jsonl", "budgets.jsonl", "recurring.jsonl")
 
 
 def create_backup(data_dir: Path) -> Path:

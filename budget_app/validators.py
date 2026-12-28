@@ -89,3 +89,11 @@ def parse_new_category(text: str, registered: list[str]) -> str:
     if text in registered:
         raise InputError(f"이미 있는 카테고리입니다: {text}", "category list 명령으로 목록을 확인하세요.")
     return text
+
+
+def parse_day(text: str) -> int:
+    """매월 반복할 날짜(1~31)를 검사한다."""
+    text = text.strip()
+    if not (text.isascii() and text.isdigit()) or not 1 <= int(text) <= 31:
+        raise InputError("날짜가 올바르지 않습니다.", "1부터 31 사이의 정수를 입력하세요. 예: 25")
+    return int(text)

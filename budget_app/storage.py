@@ -7,7 +7,7 @@ from dataclasses import asdict, replace
 from itertools import chain
 from pathlib import Path
 
-from budget_app.models import Transaction
+from budget_app.models import RecurringRule, Transaction
 
 
 class StorageError(Exception):
@@ -153,3 +153,20 @@ class BudgetStore:
         budgets = self.all()
         budgets[month] = amount
         rewrite_jsonl(self.path, [{"month": m, "amount": a} for m, a in budgets.items()])
+
+
+class RecurringStore:
+    """반복 규칙 저장소 (recurring.jsonl)."""
+
+    def __init__(self, data_dir: Path) -> None:
+        self.path = data_dir / "recurring.jsonl"
+
+    def all(self) -> list[RecurringRule]:
+        return [RecurringRule(**row) for row in read_jsonl(self.path)]
+
+    def add(self, rule: RecurringRule) -> None:
+        append_jsonl(self.path, asdict(rule))
+
+    def save(self, rules: list[RecurringRule]) -> None:
+        """규칙 전체를 다시 쓴다 (임시 파일 → 원자적 교체)."""
+        rewrite_jsonl(self.path, (asdict(rule) for rule in rules))

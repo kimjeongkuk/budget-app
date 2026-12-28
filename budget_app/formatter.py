@@ -2,7 +2,7 @@
 
 import unicodedata
 
-from budget_app.models import Summary, Transaction
+from budget_app.models import RecurringRule, Summary, Transaction
 
 
 def display_width(text: str) -> int:
@@ -78,3 +78,12 @@ def format_summary(summary: Summary, top: int) -> str:
     else:
         lines.append("지출 내역이 없습니다.")
     return "\n".join(lines)
+
+
+def format_rules(rules: list[RecurringRule]) -> str:
+    """반복 규칙을 표로 만든다."""
+    rows = [
+        [rule.id, f"{rule.day}일", rule.type, rule.category, f"{rule.amount:,}", rule.memo]
+        for rule in rules
+    ]
+    return format_table(["id", "매월", "타입", "카테고리", "금액", "메모"], rows, right={1, 4})

@@ -9,7 +9,12 @@ from typing import NoReturn, TypeVar
 
 from budget_app.backup import create_backup, restore_backup
 from budget_app.decorators import Handler, handle_errors, log_execution
-from budget_app.formatter import format_budgets, format_summary, format_transactions
+from budget_app.formatter import (
+    format_budgets,
+    format_rules,
+    format_summary,
+    format_transactions,
+)
 from budget_app.models import SearchFilter
 from budget_app.service import DEFAULT_CATEGORIES, BudgetService
 from budget_app.validators import (
@@ -19,6 +24,7 @@ from budget_app.validators import (
     parse_category,
     parse_count,
     parse_date,
+    parse_day,
     parse_month,
     parse_new_category,
     parse_tags,
@@ -117,6 +123,18 @@ def build_parser() -> argparse.ArgumentParser:
     commands.add_parser("backup", help="데이터 백업")
     restore_parser = commands.add_parser("restore", help="백업으로 되돌리기")
     restore_parser.add_argument("--from", dest="source", required=True, help="백업 ZIP 파일")
+
+    # recurring: 규칙을 등록해 두고, apply로 특정 월의 거래를 만든다
+    recurring_parser = commands.add_parser("recurring", help="반복 내역 관리")
+    recurring_actions = recurring_parser.add_subparsers(
+        dest="action", metavar="<action>", required=True
+    )
+    recurring_actions.add_parser("add", help="반복 규칙 추가 (대화형)")
+    recurring_actions.add_parser("list", help="반복 규칙 목록")
+    recurring_remove = recurring_actions.add_parser("remove", help="반복 규칙 삭제")
+    recurring_remove.add_argument("--id", required=True, help="삭제할 규칙 id")
+    recurring_apply = recurring_actions.add_parser("apply", help="특정 월의 거래 자동 생성")
+    recurring_apply.add_argument("--month", required=True, help="거래를 만들 월 (YYYY-MM)")
 
     # update: 옵션 방식. 입력한 옵션의 항목만 바꾼다 (입력하지 않으면 None)
     update_parser = commands.add_parser("update", help="거래 수정 (옵션 방식)")
@@ -242,9 +260,9 @@ def run_category(service: BudgetService, args: argparse.Namespace) -> int:
     name = parse_category(args.name, names)
     others = [item for item in names if item != name]
     replacement = optional(args.replace, lambda text: parse_category(text, others))
-    moved = service.remove_category(name, replacement)
-    if moved:
-        print(f"[이동 완료] 거래 {moved}건: {name} → {replacement}")
+    moved, moved_rules = service.remove_category(name, replacement)
+    if moved or moved_rules:
+        print(f"[이동 완료] 거래 {moved}건, 반복 규칙 {moved_rules}건: {name} → {replacement}")
     print(f"[삭제 완료] category={name}")
     return 0
 
@@ -285,6 +303,32 @@ def run_restore(service: BudgetService, args: argparse.Namespace) -> int:
     if before is not None:
         print(f"[자동 백업] 되돌리기 직전 상태: {before}")
     print(f"[복원 완료] {args.source}")
+    return 0
+
+
+def run_recurring(service: BudgetService, args: argparse.Namespace) -> int:
+    """반복 규칙을 관리하고, 규칙대로 거래를 만든다."""
+    if args.action == "add":
+        names = service.categories.names()
+        type_ = ask("타입(income/expense)", parse_type)
+        category = ask(f"카테고리({'/'.join(names)})", lambda text: parse_category(text, names))
+        amount = ask("금액(1 이상의 정수)", parse_amount)
+        day = ask("매월 며칠(1~31)", parse_day)
+        memo = input("메모(없으면 엔터): ").strip()
+        rule = service.add_rule(type_, day, amount, category, memo)
+        print(f"[저장 완료] id={rule.id}")
+    elif args.action == "list":
+        rules = service.recurring.all()
+        print(format_rules(rules) if rules else "[안내] 등록된 반복 규칙이 없습니다.")
+    elif args.action == "remove":
+        service.remove_rule(args.id)
+        print(f"[삭제 완료] id={args.id}")
+    else:  # apply
+        month = parse_month(args.month)
+        created, skipped = service.apply_rules(month)
+        if created:
+            print(format_transactions(created))
+        print(f"[완료] {month}: 생성 {len(created)}건, 이미 생성되어 건너뜀 {skipped}건")
     return 0
 
 
@@ -332,6 +376,7 @@ HANDLERS: dict[str, Handler] = {
     "delete": run_delete,
     "import": run_import,
     "export": run_export,
+    "recurring": run_recurring,
     "backup": run_backup,
     "restore": run_restore,
 }
