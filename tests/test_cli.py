@@ -54,6 +54,25 @@ class CliTest(unittest.TestCase):
             self.assertIn("[힌트]", text)
             self.assertNotIn("Traceback", text)
 
+    def test_옵션은_하이픈_하나와_둘을_모두_받는다(self) -> None:
+        for command in COMMANDS:
+            self.assertEqual(self.run_app(command, "-help"), self.run_app(command, "--help"))
+        self.run_app("import", "-from", "samples/import_sample.csv")
+        pairs = (
+            ("list", "limit", "2"),
+            ("search", "from", "2026-11-05"),
+            ("search", "to", "2026-11-05"),
+            ("search", "category", "food"),
+            ("search", "type", "income"),
+            ("search", "tag", "bus"),
+            ("summary", "month", "2026-11"),
+        )
+        for command, name, value in pairs:
+            code, text = self.run_app(command, f"-{name}", value)
+            self.assertEqual(code, 0, name)
+            self.assertEqual((code, text), self.run_app(command, f"--{name}", value))
+        self.assertEqual(self.run_app("delete", "-id", "TX-000001")[0], 0)
+
 
 if __name__ == "__main__":
     unittest.main()

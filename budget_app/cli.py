@@ -5,7 +5,7 @@ import re
 import sys
 from collections.abc import Callable
 from pathlib import Path
-from typing import NoReturn, TypeVar
+from typing import Any, NoReturn, TypeVar
 
 from budget_app.backup import create_backup, restore_backup
 from budget_app.decorators import Handler, handle_errors, log_execution
@@ -35,7 +35,7 @@ T = TypeVar("T")  # "검증 함수가 돌려주는 타입"을 그대로 표시�
 
 
 class KoreanParser(argparse.ArgumentParser):
-    """명령을 잘못 입력했을 때 원인과 힌트를 한국어로 보여 준다."""
+    """옵션을 -와 -- 두 표기로 받고, 잘못 입력하면 원인과 힌트를 한국어로 보여 준다."""
 
     # argparse의 영어 오류에서 찾을 모양과 바꿀 한국어
     MESSAGES = (
@@ -45,7 +45,14 @@ class KoreanParser(argparse.ArgumentParser):
         (r"argument (.+): expected one argument", "값이 빠졌습니다: {}"),
     )
 
+    def add_argument(self, *names: str, **options: Any) -> argparse.Action:
+        """--limit을 등록하면 -limit도 함께 등록해, 두 표기를 모두 받는다."""
+        single = tuple(name[1:] for name in names if name.startswith("--"))
+        return super().add_argument(*names, *single, **options)
+
     def error(self, message: str) -> NoReturn:
+        # 오류에는 대표 표기만 보여 준다 (--id/-id → --id)
+        message = re.sub(r"(--[\w-]+)/-[\w-]+", r"\1", message)
         for pattern, korean in self.MESSAGES:
             found = re.search(pattern, message)
             if found:
