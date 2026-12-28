@@ -42,10 +42,10 @@ def parse_amount(text: str) -> int:
 
 
 def parse_count(text: str) -> int:
-    """출력할 건수처럼 1 이상의 개수만 허용한다."""
+    """--limit, --top처럼 1 이상의 개수만 허용한다."""
     text = text.strip()
     if not (text.isascii() and text.isdigit()) or int(text) == 0:
-        raise InputError("개수가 올바르지 않습니다.", "1 이상의 정수를 입력하세요. 예: --limit 10")
+        raise InputError("개수가 올바르지 않습니다.", "1 이상의 정수를 입력하세요. 예: 10")
     return int(text)
 
 
@@ -66,3 +66,13 @@ def check_period(date_from: str | None, date_to: str | None) -> None:
     """시작일이 종료일보다 늦으면 오류를 낸다."""
     if date_from and date_to and date_from > date_to:
         raise InputError("시작일이 종료일보다 늦습니다.", "--from에는 --to보다 빠르거나 같은 날짜를 입력하세요.")
+
+
+def parse_month(text: str) -> str:
+    """YYYY-MM 형식이며 실제로 있는 달인지 검사한다."""
+    text = text.strip()
+    try:
+        parse_date(f"{text}-01")  # 1일을 붙여 날짜 검사를 다시 이용한다
+    except InputError:
+        raise InputError("월이 올바르지 않습니다.", "YYYY-MM 형식으로 입력하세요. 예: 2024-01") from None
+    return text

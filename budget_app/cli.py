@@ -5,7 +5,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import TypeVar
 
-from budget_app.formatter import format_transaction
+from budget_app.formatter import format_summary, format_transaction
 from budget_app.models import SearchFilter
 from budget_app.service import DEFAULT_CATEGORIES, BudgetService
 from budget_app.storage import StorageError
@@ -16,6 +16,7 @@ from budget_app.validators import (
     parse_category,
     parse_count,
     parse_date,
+    parse_month,
     parse_tags,
     parse_type,
 )
@@ -51,6 +52,11 @@ def build_parser() -> argparse.ArgumentParser:
     search_parser.add_argument("--type", help="타입 (income/expense)")
     search_parser.add_argument("-q", "--query", help="메모에 포함된 글자")
     search_parser.add_argument("--tag", help="태그")
+
+    # summary: 월은 필수, TOP 개수는 선택
+    summary_parser = commands.add_parser("summary", help="월별 요약")
+    summary_parser.add_argument("--month", required=True, help="요약할 월 (YYYY-MM)")
+    summary_parser.add_argument("--top", default="5", help="지출 상위 카테고리 수 (기본값: 5)")
 
     # update: 옵션 방식. 입력한 옵션의 항목만 바꾼다 (입력하지 않으면 None)
     update_parser = commands.add_parser("update", help="거래 수정 (옵션 방식)")
@@ -129,6 +135,18 @@ def run_search(service: BudgetService, args: argparse.Namespace) -> int:
     return 0
 
 
+def run_summary(service: BudgetService, month_text: str, top_text: str) -> int:
+    """월별 요약을 출력한다."""
+    month = parse_month(month_text)
+    top = parse_count(top_text)
+    summary = service.summarize(month)
+    if summary.count == 0:
+        print(f"[안내] {month}: 데이터 없음")
+        return 0
+    print(format_summary(summary, top))
+    return 0
+
+
 def run_update(service: BudgetService, args: argparse.Namespace) -> int:
     """입력한 옵션만 검증해 거래를 수정한다."""
     names = service.categories.names()
@@ -175,6 +193,8 @@ def main() -> int:
             return run_list(service, args.limit)
         if args.command == "search":
             return run_search(service, args)
+        if args.command == "summary":
+            return run_summary(service, args.month, args.top)
         if args.command == "update":
             return run_update(service, args)
         if args.command == "delete":

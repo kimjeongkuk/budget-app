@@ -39,3 +39,23 @@ class SearchFilter:
             and (self.keyword is None or self.keyword.lower() in item.memo.lower())
             and (self.tag is None or self.tag in item.tags)
         )
+
+
+@dataclass
+class Summary:
+    """한 달 요약."""
+
+    month: str
+    count: int = 0    # 거래 건수 (0이면 데이터 없음)
+    income: int = 0   # 총 수입
+    expense: int = 0  # 총 지출
+    by_category: dict[str, int] = field(default_factory=dict)  # 카테고리별 지출 합계
+
+    @property
+    def balance(self) -> int:
+        """잔액 = 총 수입 - 총 지출"""
+        return self.income - self.expense
+
+    def top_categories(self, limit: int) -> list[tuple[str, int]]:
+        """지출이 큰 카테고리부터 limit개를 돌려준다."""
+        return sorted(self.by_category.items(), key=lambda pair: pair[1], reverse=True)[:limit]

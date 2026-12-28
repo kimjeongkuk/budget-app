@@ -50,6 +50,15 @@ class ServiceTest(unittest.TestCase):
         # 조건이 여러 개면 모두 만족해야 한다
         self.assertEqual(search(SearchFilter(type="expense", keyword="월급")), [])
 
+    def test_월별로_합계를_낸다(self) -> None:
+        self.service.add_transaction("2026-01-31", "income", "salary", 9000, "", [])
+        self.service.add_transaction("2026-01-15", "expense", "food", 5000, "", [])
+        self.service.add_transaction("2026-02-01", "expense", "food", 7777, "다른 달", [])
+        summary = self.service.summarize("2026-01")
+        self.assertEqual((summary.income, summary.expense, summary.balance), (9000, 8000, 1000))
+        self.assertEqual(summary.top_categories(1), [("food", 6000)])
+        self.assertEqual(self.service.summarize("2025-01").count, 0)
+
 
 if __name__ == "__main__":
     unittest.main()

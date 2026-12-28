@@ -5,7 +5,7 @@ from collections.abc import Iterator
 from dataclasses import replace
 from pathlib import Path
 
-from budget_app.models import SearchFilter, Transaction
+from budget_app.models import SearchFilter, Summary, Transaction
 from budget_app.storage import BudgetStore, CategoryStore, TransactionRepository
 from budget_app.validators import InputError
 
@@ -88,3 +88,19 @@ class BudgetService:
         return sorted(
             self.iter_matching(condition), key=lambda item: (item.date, item.id), reverse=True
         )
+
+    def summarize(self, month: str) -> Summary:
+        """거래를 한 건씩 읽으며 해당 월의 합계를 누적한다."""
+        summary = Summary(month)
+        for item in self.transactions.iter_all():
+            if not item.date.startswith(month):  # "2026-12-28"은 "2026-12"로 시작한다
+                continue
+            summary.count += 1
+            if item.type == "income":
+                summary.income += item.amount
+            else:
+                summary.expense += item.amount
+                # get(..., 0): 처음 나온 카테고리는 0원에서 시작한다
+                total = summary.by_category.get(item.category, 0)
+                summary.by_category[item.category] = total + item.amount
+        return summary
