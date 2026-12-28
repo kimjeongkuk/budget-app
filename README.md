@@ -28,7 +28,7 @@ python -m budget_app <command> --help
 
 - 기본 위치: `./data` (`--data-dir` 옵션으로 변경)
 - 형식: JSONL (한 줄에 데이터 1건, UTF-8)
-- 실행 기록은 같은 폴더의 `app.log`에 남습니다.
+- 실행 기록은 같은 폴더의 `app.log`에, 백업은 `backups` 폴더에 남습니다.
 - `data` 폴더는 개인 데이터이므로 `.gitignore`로 GitHub 업로드를 막았습니다.
 
 | 파일 | 내용 | 한 줄의 예 |
@@ -80,6 +80,10 @@ python -m budget_app update --id TX-000001 --amount 13000 --memo "저녁"
 # 거래 삭제
 python -m budget_app delete --id TX-000003
 
+# 백업과 복원 (복원하면 직전 상태도 자동 백업됨)
+python -m budget_app backup
+python -m budget_app restore --from data\backups\backup-20261228-114807.zip
+
 # 저장 폴더를 바꿔서 실행 (--data-dir은 명령 앞에 쓴다)
 python -m budget_app --data-dir mydata add
 ```
@@ -128,6 +132,10 @@ date,type,category,amount,memo,tags
 | 14 | 데코레이터 | 완료 | 7-14 |
 | 15 | 예외 처리 및 종료 코드 | 완료 | 7-15 |
 | 16 | 모듈화 | 완료 | 7-16 |
+| 보너스 | 저장 원자성 강화 | 완료 | 7-4, 7-8 |
+| 보너스 | 백업 (복원 포함) | 완료 | 7-17 |
+| 보너스 | 출력 표 정렬 | 예정 | |
+| 보너스 | 반복 내역 | 예정 | |
 
 ### 6-1. 미션 요구사항 대조표
 
@@ -527,6 +535,20 @@ flowchart TD
 
 ![모듈 역할과 전체 명령](docs/screenshots/27-modules.png)
 
+### 7-17. 보너스: 백업과 복원 (2026-12-28)
+
+- `backup`은 저장 파일 3개를 `backup-날짜-시간.zip`으로 묶어 `data/backups`에 보관합니다. 같은 초에 다시 실행해도 이전 백업을 덮어쓰지 않습니다.
+- `restore --from <ZIP>`은 백업 시점으로 되돌립니다. 되돌리기 직전 상태도 자동으로 백업해, 파일을 잘못 골라도 다시 돌아올 수 있습니다.
+- 저장 파일이 손상되어 다른 명령이 실패하는 상태에서도 백업과 복원은 동작합니다.
+
+| 시험 | 결과 |
+| --- | --- |
+| 백업 후 TX-000001 삭제 | 목록이 6건에서 5건으로 줄어듦 |
+| 복원 | 직전 상태 자동 백업 후 6건으로 되돌아옴 |
+| 자동 시험 | 백업 시험 3개를 추가해 33개 모두 통과 (손상 파일 복원, 잘못된 ZIP 포함) |
+
+![백업, 삭제, 복원](docs/screenshots/29-backup-restore.png)
+
 ## 8. 트러블슈팅
 
 ### 8-1. `git clone`에서 Repository not found
@@ -616,5 +638,6 @@ flowchart TD
 | 2026-12-28 | `4b003f7` | Docs: 데코레이터 수행 기록과 증적 추가 |
 | 2026-12-28 | `66df7e4` | Feat: 한국어 오류 안내와 종료 코드 정리 |
 | 2026-12-28 | `db079ec` | Docs: 예외 처리 수행 기록과 증적 추가 |
+| 2026-12-28 | `1df3556` | Docs: 모듈화 기록과 요구사항 대조표 추가 |
 
 이후 커밋은 다음 문서 갱신 때 추가합니다.
