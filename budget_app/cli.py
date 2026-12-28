@@ -58,6 +58,14 @@ def build_parser() -> argparse.ArgumentParser:
     summary_parser.add_argument("--month", required=True, help="요약할 월 (YYYY-MM)")
     summary_parser.add_argument("--top", default="5", help="지출 상위 카테고리 수 (기본값: 5)")
 
+    # budget: set, list 두 가지 하위 명령을 한 번 더 나눈다
+    budget_parser = commands.add_parser("budget", help="월 예산 설정과 조회")
+    budget_actions = budget_parser.add_subparsers(dest="action", metavar="<action>", required=True)
+    budget_set = budget_actions.add_parser("set", help="월 예산 설정")
+    budget_set.add_argument("--month", required=True, help="예산을 정할 월 (YYYY-MM)")
+    budget_set.add_argument("--amount", required=True, help="예산 금액")
+    budget_actions.add_parser("list", help="설정한 예산 조회")
+
     # update: 옵션 방식. 입력한 옵션의 항목만 바꾼다 (입력하지 않으면 None)
     update_parser = commands.add_parser("update", help="거래 수정 (옵션 방식)")
     update_parser.add_argument("--id", required=True, help="수정할 거래 id")
@@ -147,6 +155,22 @@ def run_summary(service: BudgetService, month_text: str, top_text: str) -> int:
     return 0
 
 
+def run_budget(service: BudgetService, args: argparse.Namespace) -> int:
+    """월 예산을 저장하거나 보여 준다."""
+    if args.action == "set":
+        month = parse_month(args.month)
+        amount = parse_amount(args.amount)
+        service.budgets.set(month, amount)
+        print(f"[저장 완료] {month} 예산 {amount:,}원")
+        return 0
+    budgets = service.budgets.all()
+    if not budgets:
+        print("[안내] 설정된 예산이 없습니다. budget set 명령으로 설정하세요.")
+    for month in sorted(budgets, reverse=True):  # 최근 달부터
+        print(f"{month} | {budgets[month]:>12,}원")
+    return 0
+
+
 def run_update(service: BudgetService, args: argparse.Namespace) -> int:
     """입력한 옵션만 검증해 거래를 수정한다."""
     names = service.categories.names()
@@ -195,6 +219,8 @@ def main() -> int:
             return run_search(service, args)
         if args.command == "summary":
             return run_summary(service, args.month, args.top)
+        if args.command == "budget":
+            return run_budget(service, args)
         if args.command == "update":
             return run_update(service, args)
         if args.command == "delete":

@@ -50,6 +50,7 @@ class Summary:
     income: int = 0   # 총 수입
     expense: int = 0  # 총 지출
     by_category: dict[str, int] = field(default_factory=dict)  # 카테고리별 지출 합계
+    budget: int | None = None  # 월 예산 (설정하지 않았으면 None)
 
     @property
     def balance(self) -> int:

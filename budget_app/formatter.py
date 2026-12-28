@@ -17,9 +17,13 @@ def format_summary(summary: Summary, top: int) -> str:
         f"총 수입: {summary.income:>12,}원",
         f"총 지출: {summary.expense:>12,}원",
         f"잔액:    {summary.balance:>12,}원",
-        "",
-        f"지출 TOP {top}",
     ]
+    if summary.budget is not None:
+        usage = summary.expense / summary.budget * 100  # 예산은 1원 이상이라 0으로 나눌 일이 없다
+        lines.append(f"예산:    {summary.budget:>12,}원 (사용률 {usage:.1f}%)")
+        if summary.expense > summary.budget:
+            lines.append(f"[경고] 예산을 {summary.expense - summary.budget:,}원 초과했습니다!")
+    lines += ["", f"지출 TOP {top}"]
     for rank, (name, amount) in enumerate(summary.top_categories(top), start=1):
         lines.append(f"{rank}) {name:<10} {amount:>12,}원")
     if not summary.by_category:

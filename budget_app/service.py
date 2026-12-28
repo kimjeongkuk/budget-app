@@ -91,7 +91,7 @@ class BudgetService:
 
     def summarize(self, month: str) -> Summary:
         """거래를 한 건씩 읽으며 해당 월의 합계를 누적한다."""
-        summary = Summary(month)
+        summary = Summary(month, budget=self.budgets.all().get(month))
         for item in self.transactions.iter_all():
             if not item.date.startswith(month):  # "2026-12-28"은 "2026-12"로 시작한다
                 continue

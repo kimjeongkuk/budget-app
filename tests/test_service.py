@@ -4,6 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from budget_app.formatter import format_summary
 from budget_app.models import SearchFilter
 from budget_app.service import BudgetService
 from budget_app.validators import InputError
@@ -58,6 +59,16 @@ class ServiceTest(unittest.TestCase):
         self.assertEqual((summary.income, summary.expense, summary.balance), (9000, 8000, 1000))
         self.assertEqual(summary.top_categories(1), [("food", 6000)])
         self.assertEqual(self.service.summarize("2025-01").count, 0)
+
+    def test_예산을_넘으면_경고한다(self) -> None:
+        # 2026-01 지출 합계는 3000원
+        self.assertNotIn("예산", format_summary(self.service.summarize("2026-01"), 5))
+        self.service.budgets.set("2026-01", 6000)
+        text = format_summary(self.service.summarize("2026-01"), 5)
+        self.assertIn("사용률 50.0%", text)
+        self.assertNotIn("[경고]", text)
+        self.service.budgets.set("2026-01", 2000)
+        self.assertIn("[경고] 예산을 1,000원 초과", format_summary(self.service.summarize("2026-01"), 5))
 
 
 if __name__ == "__main__":
