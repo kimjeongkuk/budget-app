@@ -10,6 +10,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 COMMANDS = (
     "add", "list", "search", "summary", "budget", "category", "update", "delete", "import", "export",
+    "backup", "restore",
 )
 
 

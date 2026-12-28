@@ -7,6 +7,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import NoReturn, TypeVar
 
+from budget_app.backup import create_backup, restore_backup
 from budget_app.decorators import Handler, handle_errors, log_execution
 from budget_app.formatter import format_summary, format_transaction
 from budget_app.models import SearchFilter
@@ -112,6 +113,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     import_parser = commands.add_parser("import", help="CSV에서 가져오기")
     import_parser.add_argument("--from", dest="source", required=True, help="가져올 CSV 파일")
+
+    commands.add_parser("backup", help="데이터 백업")
+    restore_parser = commands.add_parser("restore", help="백업으로 되돌리기")
+    restore_parser.add_argument("--from", dest="source", required=True, help="백업 ZIP 파일")
 
     # update: 옵션 방식. 입력한 옵션의 항목만 바꾼다 (입력하지 않으면 None)
     update_parser = commands.add_parser("update", help="거래 수정 (옵션 방식)")
@@ -268,6 +273,21 @@ def run_import(service: BudgetService, args: argparse.Namespace) -> int:
     return 0
 
 
+def run_backup(service: BudgetService, args: argparse.Namespace) -> int:
+    """날짜와 시간이 붙은 백업 파일을 만든다."""
+    print(f"[백업 완료] {create_backup(service.data_dir)}")
+    return 0
+
+
+def run_restore(service: BudgetService, args: argparse.Namespace) -> int:
+    """백업 파일로 데이터를 되돌린다."""
+    before = restore_backup(service.data_dir, Path(args.source))
+    if before is not None:
+        print(f"[자동 백업] 되돌리기 직전 상태: {before}")
+    print(f"[복원 완료] {args.source}")
+    return 0
+
+
 def run_update(service: BudgetService, args: argparse.Namespace) -> int:
     """입력한 옵션만 검증해 거래를 수정한다."""
     names = service.categories.names()
@@ -312,6 +332,8 @@ HANDLERS: dict[str, Handler] = {
     "delete": run_delete,
     "import": run_import,
     "export": run_export,
+    "backup": run_backup,
+    "restore": run_restore,
 }
 
 
@@ -319,7 +341,8 @@ HANDLERS: dict[str, Handler] = {
 @handle_errors  # 안쪽: 오류를 안내 문구와 종료 코드 1로 바꾼다
 def run_command(service: BudgetService, args: argparse.Namespace) -> int:
     """저장 파일을 준비하고, 입력한 명령에 맞는 함수를 실행한다."""
-    if service.initialize():
+    # 백업과 복원은 파일이 손상된 상태에서도 되어야 하므로 준비 과정을 건너뛴다
+    if args.command not in ("backup", "restore") and service.initialize():
         print(f"[초기화] 기본 카테고리를 만들었습니다: {', '.join(DEFAULT_CATEGORIES)}")
     return HANDLERS[args.command](service, args)
 
