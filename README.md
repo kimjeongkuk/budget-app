@@ -44,6 +44,10 @@ python -m budget_app <command> --help
 # 거래 추가 (대화형)
 python -m budget_app add
 
+# 최신순 목록 (기본 10건)
+python -m budget_app list
+python -m budget_app list --limit 3
+
 # 저장 폴더를 바꿔서 실행 (--data-dir은 명령 앞에 쓴다)
 python -m budget_app --data-dir mydata add
 ```
@@ -74,7 +78,7 @@ UTF-8, 헤더 포함
 | 4 | 저장 정책 | 완료 | 7-4 |
 | 5 | 초기 실행 | 완료 | 7-5 |
 | 6 | add | 완료 | 7-6 |
-| 7 | list | 예정 | |
+| 7 | list | 완료 | 7-7 |
 | 8 | update / delete | 예정 | |
 | 9 | search | 예정 | |
 | 10 | summary | 예정 | |
@@ -239,6 +243,23 @@ python -m unittest discover tests -v
 
 ![거래 추가와 저장 확인](docs/screenshots/15-add.png)
 
+### 7-7. list: 목록 조회 (2026-12-28)
+
+- 거래를 날짜 최신순으로 출력합니다. 날짜가 같으면 나중에 등록한 거래가 먼저 나옵니다.
+- `--limit`의 기본값은 10이며, 1 이상의 정수가 아니면 원인과 힌트를 출력합니다.
+- `service.py`의 `list_recent()`는 제너레이터 `iter_all()`에서 거래를 한 건씩 받아, `heapq.nlargest()`로 최근 N건만 메모리에 남깁니다. 파일 전체를 리스트로 만들지 않습니다.
+- 출력 모양은 `formatter.py`로 분리했습니다. 천 단위 쉼표와 열 정렬을 외부 라이브러리 없이 처리합니다.
+
+정렬을 확인하기 위해 날짜 순서를 섞어 시험용 거래 3건을 추가했습니다.
+
+| 시험 | 결과 |
+| --- | --- |
+| `list` | 4건이 12-28, 12-25, 12-20, 12-05 순으로 출력 |
+| `list --limit 2` | 최근 2건만 출력 |
+| `list --limit 0` | 오류와 힌트 출력 |
+
+![최신순 목록 조회](docs/screenshots/17-list.png)
+
 ## 8. 트러블슈팅
 
 ### 8-1. `git clone`에서 Repository not found
@@ -308,5 +329,7 @@ python -m unittest discover tests -v
 | 2026-12-24 | `421b1d5` | Docs: 저장 정책 수행 기록과 누락 증적 보완 |
 | 2026-12-28 | `b1d841d` | Feat: 초기 실행 시 저장 파일과 기본 카테고리 자동 생성 |
 | 2026-12-28 | `6f5f164` | Docs: 초기 실행 수행 기록과 증적 추가 |
+| 2026-12-28 | `aeefe03` | Feat: 대화형 거래 추가 기능 구현 |
+| 2026-12-28 | `3707809` | Docs: 거래 추가 수행 기록과 증적 추가 |
 
 이후 커밋은 다음 문서 갱신 때 추가합니다.
