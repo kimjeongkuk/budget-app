@@ -79,6 +79,16 @@ def build_parser() -> argparse.ArgumentParser:
     category_remove.add_argument("name", help="삭제할 카테고리 이름")
     category_remove.add_argument("--replace", help="사용 중인 거래를 옮길 대체 카테고리")
 
+    # export: --month, --from, --to 중 하나 이상은 run_export에서 확인한다
+    export_parser = commands.add_parser("export", help="CSV로 내보내기")
+    export_parser.add_argument("--out", required=True, help="저장할 CSV 파일")
+    export_parser.add_argument("--month", help="내보낼 월 (YYYY-MM)")
+    export_parser.add_argument("--from", dest="date_from", help="시작일 (YYYY-MM-DD)")
+    export_parser.add_argument("--to", dest="date_to", help="종료일 (YYYY-MM-DD)")
+
+    import_parser = commands.add_parser("import", help="CSV에서 가져오기")
+    import_parser.add_argument("--from", dest="source", required=True, help="가져올 CSV 파일")
+
     # update: 옵션 방식. 입력한 옵션의 항목만 바꾼다 (입력하지 않으면 None)
     update_parser = commands.add_parser("update", help="거래 수정 (옵션 방식)")
     update_parser.add_argument("--id", required=True, help="수정할 거래 id")
@@ -210,6 +220,30 @@ def run_category(service: BudgetService, args: argparse.Namespace) -> int:
     return 0
 
 
+def run_export(service: BudgetService, args: argparse.Namespace) -> int:
+    """기간 조건에 맞는 거래를 CSV로 저장한다."""
+    condition = SearchFilter(
+        month=optional(args.month, parse_month),
+        date_from=optional(args.date_from, parse_date),
+        date_to=optional(args.date_to, parse_date),
+    )
+    if condition == SearchFilter():  # 아무 조건도 없는 상태와 같으면
+        raise InputError("내보낼 기간이 없습니다.", "--month YYYY-MM 또는 --from/--to를 입력하세요.")
+    check_period(condition.date_from, condition.date_to)
+    count = service.export_csv(Path(args.out), condition)
+    print(f"[완료] {args.out} ({count} records)")
+    return 0
+
+
+def run_import(service: BudgetService, source: str) -> int:
+    """CSV의 거래를 일괄 등록하고, 건너뛴 줄은 이유를 보여 준다."""
+    imported, skipped = service.import_csv(Path(source))
+    for reason in skipped:
+        print(f"[건너뜀] {reason}")
+    print(f"[완료] imported={imported}, skipped={len(skipped)}")
+    return 0
+
+
 def run_update(service: BudgetService, args: argparse.Namespace) -> int:
     """입력한 옵션만 검증해 거래를 수정한다."""
     names = service.categories.names()
@@ -262,6 +296,10 @@ def main() -> int:
             return run_budget(service, args)
         if args.command == "category":
             return run_category(service, args)
+        if args.command == "export":
+            return run_export(service, args)
+        if args.command == "import":
+            return run_import(service, args.source)
         if args.command == "update":
             return run_update(service, args)
         if args.command == "delete":

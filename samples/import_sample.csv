@@ -1,0 +1,6 @@
+date,type,category,amount,memo,tags
+2026-11-03,expense,food,8500,김밥,"meal,회사"
+2026-11-10,expense,transport,30000,교통카드 충전,bus
+2026-11-25,income,salary,3000000,월급,
+2026-11-27,expense,game,15000,등록되지 않은 카테고리,
+2026-11-28,expense,food,-500,음수 금액,

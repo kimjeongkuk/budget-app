@@ -27,6 +27,7 @@ class SearchFilter:
     type: str | None = None
     keyword: str | None = None
     tag: str | None = None
+    month: str | None = None
 
     def matches(self, item: Transaction) -> bool:
         """거래가 모든 조건에 맞으면 True."""
@@ -38,6 +39,7 @@ class SearchFilter:
             and (self.type is None or item.type == self.type)
             and (self.keyword is None or self.keyword.lower() in item.memo.lower())
             and (self.tag is None or self.tag in item.tags)
+            and (self.month is None or item.date.startswith(self.month))
         )
 
 

@@ -4,6 +4,7 @@ import json
 import os
 from collections.abc import Iterable, Iterator
 from dataclasses import asdict, replace
+from itertools import chain
 from pathlib import Path
 
 from budget_app.models import Transaction
@@ -51,10 +52,19 @@ def rewrite_jsonl(path: Path, rows: Iterable[dict]) -> None:
     """임시 파일에 모두 쓴 뒤 한 번에 교체한다. 중간에 실패해도 원본은 그대로 남는다."""
     path.parent.mkdir(parents=True, exist_ok=True)
     temp = path.with_suffix(".tmp")
-    with temp.open("w", encoding="utf-8") as file:
-        for row in rows:
-            file.write(to_line(row))
+    try:
+        with temp.open("w", encoding="utf-8") as file:
+            for row in rows:
+                file.write(to_line(row))
+    except BaseException:  # 어떤 이유로든 실패하면 임시 파일을 지우고 오류를 그대로 알린다
+        temp.unlink(missing_ok=True)
+        raise
     os.replace(temp, path)  # 원자적 교체: 이전 파일 또는 새 파일, 둘 중 하나만 존재
+
+
+def make_id(number: int) -> str:
+    """번호를 TX-000001 모양의 id로 만든다."""
+    return f"TX-{number:06d}"
 
 
 class TransactionRepository:
@@ -68,13 +78,21 @@ class TransactionRepository:
         for row in read_jsonl(self.path):
             yield Transaction(**row)  # 딕셔너리를 Transaction으로 되돌린다
 
+    def last_number(self) -> int:
+        """저장된 id 중 가장 큰 번호. 거래가 없으면 0."""
+        return max((int(item.id.split("-")[1]) for item in self.iter_all()), default=0)
+
     def next_id(self) -> str:
         """가장 큰 번호 + 1로 새 id를 만든다."""
-        last = max((int(item.id.split("-")[1]) for item in self.iter_all()), default=0)
-        return f"TX-{last + 1:06d}"
+        return make_id(self.last_number() + 1)
 
     def add(self, transaction: Transaction) -> None:
         append_jsonl(self.path, asdict(transaction))
+
+    def add_all(self, items: Iterable[Transaction]) -> None:
+        """여러 거래를 한 번에 추가한다. 중간에 실패하면 한 건도 추가되지 않는다."""
+        # chain: 기존 거래 뒤에 새 거래를 이어서 한 건씩 흘려보낸다
+        rewrite_jsonl(self.path, (asdict(item) for item in chain(self.iter_all(), items)))
 
     def find(self, id_: str) -> Transaction | None:
         """id가 같은 거래를 찾는다. 없으면 None."""

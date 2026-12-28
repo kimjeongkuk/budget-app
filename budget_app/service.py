@@ -5,9 +5,17 @@ from collections.abc import Iterator
 from dataclasses import replace
 from pathlib import Path
 
+from budget_app.csv_io import read_csv, write_csv
 from budget_app.models import SearchFilter, Summary, Transaction
-from budget_app.storage import BudgetStore, CategoryStore, TransactionRepository
-from budget_app.validators import InputError
+from budget_app.storage import BudgetStore, CategoryStore, TransactionRepository, make_id
+from budget_app.validators import (
+    InputError,
+    parse_amount,
+    parse_category,
+    parse_date,
+    parse_tags,
+    parse_type,
+)
 
 DEFAULT_CATEGORIES = ("food", "transport", "rent", "salary", "etc")
 
@@ -118,3 +126,37 @@ class BudgetService:
             self.transactions.change_category(name, replacement)
         self.categories.remove(name)
         return used
+
+    def export_csv(self, path: Path, condition: SearchFilter) -> int:
+        """조건에 맞는 거래를 CSV로 내보내고 건수를 돌려준다."""
+        return write_csv(path, self.iter_matching(condition))
+
+    def import_csv(self, path: Path) -> tuple[int, list[str]]:
+        """CSV의 거래를 일괄 등록한다. (등록 건수, 건너뛴 이유 목록)을 돌려준다."""
+        names = self.categories.names()
+        first = self.transactions.last_number() + 1
+        skipped: list[str] = []
+        imported = 0
+
+        def valid_items() -> Iterator[Transaction]:
+            """검증을 통과한 줄만 거래로 바꿔 한 건씩 내보낸다."""
+            nonlocal imported  # 바깥 함수의 변수를 이 안에서 바꾸겠다는 표시
+            for line, row in read_csv(path):
+                try:
+                    item = Transaction(
+                        id=make_id(first + imported),
+                        type=parse_type(row["type"]),
+                        date=parse_date(row["date"]),
+                        amount=parse_amount(row["amount"]),
+                        category=parse_category(row["category"], names),
+                        memo=row["memo"].strip(),
+                        tags=parse_tags(row["tags"]),
+                    )
+                except InputError as error:  # 잘못된 줄만 건너뛰고 나머지는 계속한다
+                    skipped.append(f"{line}번째 줄: {error}")
+                    continue
+                imported += 1
+                yield item
+
+        self.transactions.add_all(valid_items())
+        return imported, skipped
