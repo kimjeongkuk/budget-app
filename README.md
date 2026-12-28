@@ -48,6 +48,11 @@ python -m budget_app add
 python -m budget_app list
 python -m budget_app list --limit 3
 
+# 조건 검색 (여러 조건은 모두 만족해야 함)
+python -m budget_app search --from 2026-12-21 --to 2026-12-31
+python -m budget_app search --category food --type expense --tag meal
+python -m budget_app search -q 저녁
+
 # 거래 수정 (옵션 방식: 입력한 항목만 바뀜)
 python -m budget_app update --id TX-000001 --amount 13000 --memo "저녁"
 
@@ -86,7 +91,7 @@ UTF-8, 헤더 포함
 | 6 | add | 완료 | 7-6 |
 | 7 | list | 완료 | 7-7 |
 | 8 | update / delete | 완료 | 7-8 |
-| 9 | search | 예정 | |
+| 9 | search | 완료 | 7-9 |
 | 10 | summary | 예정 | |
 | 11 | budget | 예정 | |
 | 12 | category | 예정 | |
@@ -289,6 +294,31 @@ delete --id <id>
 
 ![수정과 삭제](docs/screenshots/18-update-delete.png)
 
+### 7-9. search: 검색 (2026-12-28)
+
+| 조건 | 옵션 |
+| --- | --- |
+| 기간 | `--from`, `--to` (양 끝 날짜 포함) |
+| 카테고리 | `--category` |
+| 타입 | `--type` |
+| 메모 키워드 | `-q` 또는 `--query` |
+| 태그 | `--tag` |
+
+- `models.py`의 `SearchFilter`가 조건을 담고, `matches()`가 거래 1건이 모든 조건에 맞는지 판단합니다.
+- `service.py`의 `iter_matching()`은 조건에 맞는 거래만 한 건씩 내보내는 제너레이터입니다. 맞지 않는 거래는 메모리에 남기지 않고, 찾은 거래만 최신순으로 정렬합니다.
+- 옵션 값도 add와 같은 검증 함수로 검사합니다.
+
+| 시험 | 결과 |
+| --- | --- |
+| 기간 검색 | 2건, 최신순 출력 |
+| `--type expense` | 지출 2건 |
+| `-q 저녁` | 1건 |
+| `--category food --tag meal` | 두 조건을 모두 만족하는 1건 |
+| 시작일이 종료일보다 늦음 | 오류와 힌트 출력 |
+| 자동 시험 | 검색 시험 1개를 추가해 16개 모두 통과 |
+
+![조건 검색](docs/screenshots/19-search.png)
+
 ## 8. 트러블슈팅
 
 ### 8-1. `git clone`에서 Repository not found
@@ -362,5 +392,7 @@ delete --id <id>
 | 2026-12-28 | `3707809` | Docs: 거래 추가 수행 기록과 증적 추가 |
 | 2026-12-28 | `b071dae` | Feat: 최신순 거래 목록 조회 구현 |
 | 2026-12-28 | `aaf5ae7` | Docs: 목록 조회 수행 기록과 증적 추가 |
+| 2026-12-28 | `b7fe193` | Feat: 거래 수정과 삭제 구현 |
+| 2026-12-28 | `f2072ec` | Docs: 수정과 삭제 수행 기록과 증적 추가 |
 
 이후 커밋은 다음 문서 갱신 때 추가합니다.
