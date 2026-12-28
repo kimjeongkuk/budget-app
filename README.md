@@ -48,6 +48,12 @@ python -m budget_app add
 python -m budget_app list
 python -m budget_app list --limit 3
 
+# 거래 수정 (옵션 방식: 입력한 항목만 바뀜)
+python -m budget_app update --id TX-000001 --amount 13000 --memo "저녁"
+
+# 거래 삭제
+python -m budget_app delete --id TX-000003
+
 # 저장 폴더를 바꿔서 실행 (--data-dir은 명령 앞에 쓴다)
 python -m budget_app --data-dir mydata add
 ```
@@ -79,7 +85,7 @@ UTF-8, 헤더 포함
 | 5 | 초기 실행 | 완료 | 7-5 |
 | 6 | add | 완료 | 7-6 |
 | 7 | list | 완료 | 7-7 |
-| 8 | update / delete | 예정 | |
+| 8 | update / delete | 완료 | 7-8 |
 | 9 | search | 예정 | |
 | 10 | summary | 예정 | |
 | 11 | budget | 예정 | |
@@ -260,6 +266,29 @@ python -m unittest discover tests -v
 
 ![최신순 목록 조회](docs/screenshots/17-list.png)
 
+### 7-8. update / delete: 수정과 삭제 (2026-12-28)
+
+update는 미션의 두 방식 중 **안 A(옵션 기반)** 로 고정했습니다.
+
+```text
+update --id <id> [--date ...] [--type ...] [--category ...] [--amount ...] [--memo ...] [--tags ...]
+delete --id <id>
+```
+
+- 입력한 옵션의 항목만 바꾸고 나머지는 그대로 둡니다. 새 값은 add와 같은 검증 함수로 검사합니다.
+- 없는 id는 "없는 데이터"로 안내하고 0이 아닌 종료 코드로 끝냅니다.
+- 거래를 한 건씩 읽어 임시 파일에 새로 쓴 뒤 `os.replace()`로 교체합니다. 도중에 실패해도 원본이 남습니다(보너스 과제 "저장 원자성 강화").
+
+| 시험 | 결과 |
+| --- | --- |
+| 금액과 메모 수정 | 두 항목만 바뀌고 태그는 유지 |
+| 없는 id 수정 | 오류와 힌트 출력 |
+| 거래 삭제 | 해당 거래만 삭제 |
+| 같은 id 다시 삭제 | 오류와 힌트 출력 |
+| 자동 시험 | 서비스 시험 4개를 추가해 15개 모두 통과 |
+
+![수정과 삭제](docs/screenshots/18-update-delete.png)
+
 ## 8. 트러블슈팅
 
 ### 8-1. `git clone`에서 Repository not found
@@ -331,5 +360,7 @@ python -m unittest discover tests -v
 | 2026-12-28 | `6f5f164` | Docs: 초기 실행 수행 기록과 증적 추가 |
 | 2026-12-28 | `aeefe03` | Feat: 대화형 거래 추가 기능 구현 |
 | 2026-12-28 | `3707809` | Docs: 거래 추가 수행 기록과 증적 추가 |
+| 2026-12-28 | `b071dae` | Feat: 최신순 거래 목록 조회 구현 |
+| 2026-12-28 | `aaf5ae7` | Docs: 목록 조회 수행 기록과 증적 추가 |
 
 이후 커밋은 다음 문서 갱신 때 추가합니다.
