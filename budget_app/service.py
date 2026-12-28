@@ -1,10 +1,12 @@
 """서비스 계층: 저장소들을 이용해 가계부의 규칙을 처리한다."""
 
 import heapq
+from dataclasses import replace
 from pathlib import Path
 
 from budget_app.models import Transaction
 from budget_app.storage import BudgetStore, CategoryStore, TransactionRepository
+from budget_app.validators import InputError
 
 DEFAULT_CATEGORIES = ("food", "transport", "rent", "salary", "etc")
 
@@ -54,3 +56,22 @@ class BudgetService:
         return heapq.nlargest(
             limit, self.transactions.iter_all(), key=lambda item: (item.date, item.id)
         )
+
+    def get_transaction(self, id_: str) -> Transaction:
+        """id로 거래를 찾는다. 없으면 오류와 힌트를 낸다."""
+        found = self.transactions.find(id_)
+        if found is None:
+            raise InputError(f"없는 데이터입니다: id={id_}", "list 명령으로 id를 확인하세요.")
+        return found
+
+    def update_transaction(self, id_: str, changes: dict[str, object]) -> Transaction:
+        """changes에 담긴 항목만 바꾸고, 나머지 항목은 그대로 둔다."""
+        changed = replace(self.get_transaction(id_), **changes)
+        self.transactions.replace(changed)
+        return changed
+
+    def delete_transaction(self, id_: str) -> Transaction:
+        """거래를 삭제하고, 삭제한 거래를 돌려준다."""
+        target = self.get_transaction(id_)
+        self.transactions.delete(id_)
+        return target

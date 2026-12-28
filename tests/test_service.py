@@ -1,0 +1,42 @@
+"""서비스 시험: 임시 폴더에서 수정과 삭제를 확인한다."""
+
+import tempfile
+import unittest
+from pathlib import Path
+
+from budget_app.service import BudgetService
+from budget_app.validators import InputError
+
+
+class ServiceTest(unittest.TestCase):
+    def setUp(self) -> None:
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.service = BudgetService(Path(folder.name))
+        self.service.initialize()
+        self.first = self.service.add_transaction("2026-01-01", "expense", "food", 1000, "아침", [])
+        self.second = self.service.add_transaction("2026-01-02", "expense", "rent", 2000, "", [])
+
+    def test_최신순으로_정렬한다(self) -> None:
+        self.assertEqual(self.service.list_recent(10), [self.second, self.first])
+        self.assertEqual(self.service.list_recent(1), [self.second])
+
+    def test_지정한_항목만_수정한다(self) -> None:
+        changed = self.service.update_transaction(self.first.id, {"amount": 1500})
+        self.assertEqual((changed.amount, changed.memo), (1500, "아침"))
+        self.assertEqual(self.service.list_recent(10), [self.second, changed])
+
+    def test_해당_거래만_삭제한다(self) -> None:
+        self.service.delete_transaction(self.first.id)
+        self.assertEqual(self.service.list_recent(10), [self.second])
+
+    def test_없는_id는_오류이고_데이터는_그대로다(self) -> None:
+        with self.assertRaises(InputError):
+            self.service.update_transaction("TX-999999", {"amount": 1})
+        with self.assertRaises(InputError):
+            self.service.delete_transaction("TX-999999")
+        self.assertEqual(len(self.service.list_recent(10)), 2)
+
+
+if __name__ == "__main__":
+    unittest.main()

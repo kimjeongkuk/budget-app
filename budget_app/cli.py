@@ -40,6 +40,16 @@ def build_parser() -> argparse.ArgumentParser:
     list_parser = commands.add_parser("list", help="거래 목록 (최신순)")
     list_parser.add_argument("--limit", default="10", help="출력할 건수 (기본값: 10)")
 
+    # update: 옵션 방식. 입력한 옵션의 항목만 바꾼다 (입력하지 않으면 None)
+    update_parser = commands.add_parser("update", help="거래 수정 (옵션 방식)")
+    update_parser.add_argument("--id", required=True, help="수정할 거래 id")
+    update_parser.add_argument("--date", help="새 날짜 (YYYY-MM-DD)")
+    update_parser.add_argument("--type", help="새 타입 (income/expense)")
+    update_parser.add_argument("--category", help="새 카테고리")
+    update_parser.add_argument("--amount", help="새 금액")
+    update_parser.add_argument("--memo", help="새 메모")
+    update_parser.add_argument("--tags", help="새 태그 (쉼표로 구분)")
+
     # delete: 어떤 거래를 지울지 알아야 하므로 --id 는 필수
     delete_parser = commands.add_parser("delete", help="거래 삭제")
     delete_parser.add_argument("--id", required=True, help="삭제할 거래 id")
@@ -83,6 +93,38 @@ def run_list(service: BudgetService, limit_text: str) -> int:
     return 0
 
 
+def run_update(service: BudgetService, args: argparse.Namespace) -> int:
+    """입력한 옵션만 검증해 거래를 수정한다."""
+    names = service.categories.names()
+    parsers: dict[str, Callable[[str], object]] = {
+        "date": parse_date,
+        "type": parse_type,
+        "category": lambda text: parse_category(text, names),
+        "amount": parse_amount,
+        "memo": str.strip,
+        "tags": parse_tags,
+    }
+    changes: dict[str, object] = {}
+    for name, parse in parsers.items():
+        text = getattr(args, name)  # 예: name이 "date"면 args.date
+        if text is not None:
+            changes[name] = parse(text)
+    if not changes:
+        raise InputError("수정할 항목이 없습니다.", "예: update --id TX-000001 --amount 13000")
+    changed = service.update_transaction(args.id, changes)
+    print("[수정 완료]")
+    print(format_transaction(changed))
+    return 0
+
+
+def run_delete(service: BudgetService, id_: str) -> int:
+    """거래 1건을 삭제한다."""
+    deleted = service.delete_transaction(id_)
+    print("[삭제 완료]")
+    print(format_transaction(deleted))
+    return 0
+
+
 def main() -> int:
     """명령을 해석하고 종료 코드를 돌려준다."""
     args = build_parser().parse_args()
@@ -95,6 +137,10 @@ def main() -> int:
             return run_add(service)
         if args.command == "list":
             return run_list(service, args.limit)
+        if args.command == "update":
+            return run_update(service, args)
+        if args.command == "delete":
+            return run_delete(service, args.id)
     except (InputError, StorageError) as error:  # 원인과 힌트를 가진 오류
         print(f"[오류] {error}")
         print(f"[힌트] {error.hint}")

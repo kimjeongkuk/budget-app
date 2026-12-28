@@ -76,6 +76,19 @@ class TransactionRepository:
     def add(self, transaction: Transaction) -> None:
         append_jsonl(self.path, asdict(transaction))
 
+    def find(self, id_: str) -> Transaction | None:
+        """id가 같은 거래를 찾는다. 없으면 None."""
+        return next((item for item in self.iter_all() if item.id == id_), None)
+
+    def replace(self, changed: Transaction) -> None:
+        """id가 같은 거래만 바꿔서 파일을 다시 쓴다 (임시 파일 → 원자적 교체)."""
+        rows = (asdict(changed if item.id == changed.id else item) for item in self.iter_all())
+        rewrite_jsonl(self.path, rows)
+
+    def delete(self, id_: str) -> None:
+        """해당 거래만 빼고 파일을 다시 쓴다 (임시 파일 → 원자적 교체)."""
+        rewrite_jsonl(self.path, (asdict(item) for item in self.iter_all() if item.id != id_))
+
 
 class CategoryStore:
     """카테고리 저장소 (categories.jsonl)."""
