@@ -28,6 +28,7 @@ python -m budget_app <command> --help
 
 - 기본 위치: `./data` (`--data-dir` 옵션으로 변경)
 - 형식: JSONL (한 줄에 데이터 1건, UTF-8)
+- 실행 기록은 같은 폴더의 `app.log`에 남습니다.
 - `data` 폴더는 개인 데이터이므로 `.gitignore`로 GitHub 업로드를 막았습니다.
 
 | 파일 | 내용 | 한 줄의 예 |
@@ -124,7 +125,7 @@ date,type,category,amount,memo,tags
 | 11 | budget | 완료 | 7-11 |
 | 12 | category | 완료 | 7-12 |
 | 13 | import / export | 완료 | 7-13 |
-| 14 | 데코레이터 | 예정 | |
+| 14 | 데코레이터 | 완료 | 7-14 |
 | 15 | 예외 처리 및 종료 코드 | 예정 | |
 | 16 | 모듈화 | 예정 | |
 
@@ -417,6 +418,30 @@ delete --id <id>
 
 ![CSV 내보내기와 가져오기](docs/screenshots/24-import-export.png)
 
+### 7-14. 데코레이터 (2026-12-28)
+
+모든 명령에 공통인 기능 두 가지를 `decorators.py`로 분리했습니다.
+
+| 데코레이터 | 역할 |
+| --- | --- |
+| `handle_errors` | 오류를 원인과 힌트로 바꿔 출력하고 종료 코드 1을 반환 |
+| `log_execution` | 실행 시각, 명령, 종료 코드, 걸린 시간(ms)을 `data/app.log`에 기록 |
+
+```python
+@log_execution
+@handle_errors
+def run_command(service, args):
+```
+
+- 아래에 쓴 `handle_errors`가 먼저 덧씌워지고, `log_execution`이 그 바깥을 감쌉니다. 그래서 오류로 끝난 실행도 종료 코드와 함께 기록됩니다.
+- **분리한 이유**: 명령 함수는 자기 일에만 집중하고, 공통 기능은 한 곳만 고치면 모든 명령에 적용됩니다.
+- `functools.wraps`로 원래 함수의 이름과 설명을 유지했습니다.
+- 명령 이름과 함수를 `HANDLERS` 표로 짝지어, 길어지던 `if` 분기를 없앴습니다.
+
+성공 2건은 `exit=0`, 일부러 틀린 1건은 `exit=1`로 기록되었습니다. 데코레이터 시험 3개를 추가해 26개가 모두 통과했습니다.
+
+![데코레이터 실행 기록](docs/screenshots/25-decorators.png)
+
 ## 8. 트러블슈팅
 
 ### 8-1. `git clone`에서 Repository not found
@@ -500,5 +525,7 @@ delete --id <id>
 | 2026-12-28 | `3b02fb0` | Docs: 예산 수행 기록과 증적 추가 |
 | 2026-12-28 | `1fc60b9` | Feat: 카테고리 추가, 조회, 삭제 구현 |
 | 2026-12-28 | `1840a35` | Docs: 카테고리 관리 수행 기록과 증적 추가 |
+| 2026-12-28 | `96b0972` | Feat: CSV 가져오기와 내보내기 구현 |
+| 2026-12-28 | `452a5f8` | Docs: CSV 입출력 수행 기록과 증적 추가 |
 
 이후 커밋은 다음 문서 갱신 때 추가합니다.
