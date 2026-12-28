@@ -24,6 +24,7 @@ class BudgetService:
     """가계부 기능을 모아 둔 클래스."""
 
     def __init__(self, data_dir: Path) -> None:
+        self.data_dir = data_dir
         self.transactions = TransactionRepository(data_dir)
         self.categories = CategoryStore(data_dir)
         self.budgets = BudgetStore(data_dir)

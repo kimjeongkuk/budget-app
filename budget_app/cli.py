@@ -5,10 +5,10 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import TypeVar
 
+from budget_app.decorators import Handler, handle_errors, log_execution
 from budget_app.formatter import format_summary, format_transaction
 from budget_app.models import SearchFilter
 from budget_app.service import DEFAULT_CATEGORIES, BudgetService
-from budget_app.storage import StorageError
 from budget_app.validators import (
     InputError,
     check_period,
@@ -116,7 +116,7 @@ def ask(label: str, parse: Callable[[str], T]) -> T:
             print(f"[힌트] {error.hint}")
 
 
-def run_add(service: BudgetService) -> int:
+def run_add(service: BudgetService, args: argparse.Namespace) -> int:
     """거래 정보를 차례로 입력받아 저장한다."""
     names = service.categories.names()
     date = ask("날짜(YYYY-MM-DD)", parse_date)
@@ -132,9 +132,9 @@ def run_add(service: BudgetService) -> int:
     return 0
 
 
-def run_list(service: BudgetService, limit_text: str) -> int:
+def run_list(service: BudgetService, args: argparse.Namespace) -> int:
     """거래를 최신순으로 출력한다."""
-    items = service.list_recent(parse_count(limit_text))
+    items = service.list_recent(parse_count(args.limit))
     if not items:
         print("[안내] 등록된 거래가 없습니다. add 명령으로 추가하세요.")
     for item in items:
@@ -166,10 +166,10 @@ def run_search(service: BudgetService, args: argparse.Namespace) -> int:
     return 0
 
 
-def run_summary(service: BudgetService, month_text: str, top_text: str) -> int:
+def run_summary(service: BudgetService, args: argparse.Namespace) -> int:
     """월별 요약을 출력한다."""
-    month = parse_month(month_text)
-    top = parse_count(top_text)
+    month = parse_month(args.month)
+    top = parse_count(args.top)
     summary = service.summarize(month)
     if summary.count == 0:
         print(f"[안내] {month}: 데이터 없음")
@@ -235,9 +235,9 @@ def run_export(service: BudgetService, args: argparse.Namespace) -> int:
     return 0
 
 
-def run_import(service: BudgetService, source: str) -> int:
+def run_import(service: BudgetService, args: argparse.Namespace) -> int:
     """CSV의 거래를 일괄 등록하고, 건너뛴 줄은 이유를 보여 준다."""
-    imported, skipped = service.import_csv(Path(source))
+    imported, skipped = service.import_csv(Path(args.source))
     for reason in skipped:
         print(f"[건너뜀] {reason}")
     print(f"[완료] imported={imported}, skipped={len(skipped)}")
@@ -268,48 +268,39 @@ def run_update(service: BudgetService, args: argparse.Namespace) -> int:
     return 0
 
 
-def run_delete(service: BudgetService, id_: str) -> int:
+def run_delete(service: BudgetService, args: argparse.Namespace) -> int:
     """거래 1건을 삭제한다."""
-    deleted = service.delete_transaction(id_)
+    deleted = service.delete_transaction(args.id)
     print("[삭제 완료]")
     print(format_transaction(deleted))
     return 0
 
 
-def main() -> int:
-    """명령을 해석하고 종료 코드를 돌려준다."""
-    args = build_parser().parse_args()
-    service = BudgetService(Path(args.data_dir))
+# 명령 이름과 실행할 함수를 짝지은 표. 새 명령은 여기에 한 줄만 추가하면 된다
+HANDLERS: dict[str, Handler] = {
+    "add": run_add,
+    "list": run_list,
+    "search": run_search,
+    "summary": run_summary,
+    "budget": run_budget,
+    "category": run_category,
+    "update": run_update,
+    "delete": run_delete,
+    "import": run_import,
+    "export": run_export,
+}
+
+
+@log_execution  # 바깥쪽: 오류로 끝난 실행도 종료 코드와 함께 기록한다
+@handle_errors  # 안쪽: 오류를 안내 문구와 종료 코드 1로 바꾼다
+def run_command(service: BudgetService, args: argparse.Namespace) -> int:
+    """저장 파일을 준비하고, 입력한 명령에 맞는 함수를 실행한다."""
     if service.initialize():
         print(f"[초기화] 기본 카테고리를 만들었습니다: {', '.join(DEFAULT_CATEGORIES)}")
+    return HANDLERS[args.command](service, args)
 
-    try:
-        if args.command == "add":
-            return run_add(service)
-        if args.command == "list":
-            return run_list(service, args.limit)
-        if args.command == "search":
-            return run_search(service, args)
-        if args.command == "summary":
-            return run_summary(service, args.month, args.top)
-        if args.command == "budget":
-            return run_budget(service, args)
-        if args.command == "category":
-            return run_category(service, args)
-        if args.command == "export":
-            return run_export(service, args)
-        if args.command == "import":
-            return run_import(service, args.source)
-        if args.command == "update":
-            return run_update(service, args)
-        if args.command == "delete":
-            return run_delete(service, args.id)
-    except (InputError, StorageError) as error:  # 원인과 힌트를 가진 오류
-        print(f"[오류] {error}")
-        print(f"[힌트] {error.hint}")
-        return 1
-    except (KeyboardInterrupt, EOFError):  # 입력 도중 Ctrl+C 등으로 중단한 경우
-        print("\n[취소] 저장하지 않고 종료합니다.")
-        return 1
-    print(f"[준비 중] {args.command} 명령은 아직 구현되지 않았습니다.")
-    return 1  # 아직 기능이 없으므로 정상(0)으로 처리하지 않는다
+
+def main() -> int:
+    """명령을 해석해 실행하고 종료 코드를 돌려준다."""
+    args = build_parser().parse_args()
+    return run_command(BudgetService(Path(args.data_dir)), args)
