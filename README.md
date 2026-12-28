@@ -38,7 +38,15 @@ python -m budget_app <command> --help
 
 ## 4. 주요 명령 예시
 
-구현 후 작성
+기능을 완성할 때마다 추가합니다.
+
+```powershell
+# 거래 추가 (대화형)
+python -m budget_app add
+
+# 저장 폴더를 바꿔서 실행 (--data-dir은 명령 앞에 쓴다)
+python -m budget_app --data-dir mydata add
+```
 
 ## 5. import/export CSV 스키마
 
@@ -65,7 +73,7 @@ UTF-8, 헤더 포함
 | 3 | 입력 검증 | 검증 함수 완료 (명령 연결은 각 단계에서 진행) | 7-3 |
 | 4 | 저장 정책 | 완료 | 7-4 |
 | 5 | 초기 실행 | 완료 | 7-5 |
-| 6 | add | 예정 | |
+| 6 | add | 완료 | 7-6 |
 | 7 | list | 예정 | |
 | 8 | update / delete | 예정 | |
 | 9 | search | 예정 | |
@@ -216,6 +224,21 @@ python -m unittest discover tests -v
 
 ![저장 파일 3개와 git status](docs/screenshots/14-data-files.png)
 
+### 7-6. add: 거래 추가 (2026-12-28)
+
+- `cli.py`의 `run_add()`가 날짜, 타입, 카테고리, 금액, 메모, 태그를 차례로 입력받습니다.
+- `ask()`는 검증 함수를 받아, 올바른 값이 들어올 때까지 원인과 힌트를 보여 주고 다시 묻습니다.
+- `service.py`의 `add_transaction()`이 새 id를 붙여 저장하고, CLI가 그 id를 출력합니다.
+- 입력 도중 Ctrl+C로 중단하면 저장하지 않고 종료합니다.
+
+| 입력 | 결과 |
+| --- | --- |
+| 카테고리 `game` | 등록되지 않은 카테고리 오류와 사용 가능 목록 출력 후 재입력 |
+| 금액 `-500` | 금액 오류와 힌트 출력 후 재입력 |
+| 올바른 값 | `[저장 완료] id=TX-000001` 출력, `transactions.jsonl`에 한글 메모까지 저장 |
+
+![거래 추가와 저장 확인](docs/screenshots/15-add.png)
+
 ## 8. 트러블슈팅
 
 ### 8-1. `git clone`에서 Repository not found
@@ -261,6 +284,16 @@ python -m unittest discover tests -v
 
 ![압축 파일 경로 오류](docs/screenshots/11-zip-not-found.png)
 
+### 8-5. `IndentationError`로 실행되지 않음
+
+- **문제**: `add`를 실행하자 `IndentationError: unindent does not match any outer indentation level`이 나왔습니다.
+- **원인 가설**: 오류가 가리킨 `validators.py` 51번째 줄 `def parse_tags`의 들여쓰기가 맞지 않습니다.
+- **확인**: 파일 끝에 함수를 덧붙이는 과정에서 `def` 앞에 공백이 들어간 상태였습니다.
+- **해결**: 들여쓰기가 올바른 내용으로 파일 전체를 교체한 뒤 정상 실행되었습니다.
+- **배운 점**: 파이썬은 줄 앞 공백으로 코드 구조를 구분합니다. 오류 메시지의 파일 이름과 줄 번호부터 확인합니다.
+
+![들여쓰기 오류](docs/screenshots/16-indentation-error.png)
+
 ## 9. 커밋 이력
 
 | 날짜 | 커밋 | 내용 |
@@ -273,5 +306,7 @@ python -m unittest discover tests -v
 | 2026-12-23 | `b65ffbd` | Docs: 1~3번 수행 기록과 증적 추가 |
 | 2026-12-24 | `bbe91f1` | Feat: JSONL 저장소와 제너레이터 읽기 구현 |
 | 2026-12-24 | `421b1d5` | Docs: 저장 정책 수행 기록과 누락 증적 보완 |
+| 2026-12-28 | `b1d841d` | Feat: 초기 실행 시 저장 파일과 기본 카테고리 자동 생성 |
+| 2026-12-28 | `6f5f164` | Docs: 초기 실행 수행 기록과 증적 추가 |
 
 이후 커밋은 다음 문서 갱신 때 추가합니다.
