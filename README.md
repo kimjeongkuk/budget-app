@@ -57,6 +57,10 @@ python -m budget_app search -q 저녁
 python -m budget_app summary --month 2026-12
 python -m budget_app summary --month 2026-12 --top 3
 
+# 월 예산 설정과 조회 (summary에 사용률과 초과 경고가 표시됨)
+python -m budget_app budget set --month 2026-12 --amount 500000
+python -m budget_app budget list
+
 # 거래 수정 (옵션 방식: 입력한 항목만 바뀜)
 python -m budget_app update --id TX-000001 --amount 13000 --memo "저녁"
 
@@ -97,7 +101,7 @@ UTF-8, 헤더 포함
 | 8 | update / delete | 완료 | 7-8 |
 | 9 | search | 완료 | 7-9 |
 | 10 | summary | 완료 | 7-10 |
-| 11 | budget | 예정 | |
+| 11 | budget | 완료 | 7-11 |
 | 12 | category | 예정 | |
 | 13 | import / export | 예정 | |
 | 14 | 데코레이터 | 예정 | |
@@ -340,6 +344,21 @@ delete --id <id>
 
 ![월별 요약](docs/screenshots/20-summary.png)
 
+### 7-11. budget: 예산 (2026-12-28)
+
+- `budget set --month YYYY-MM --amount <금액>`으로 저장하고, `budget list`로 조회합니다. `budgets.jsonl`에 영구 저장됩니다.
+- 같은 달의 예산을 다시 설정하면 새 금액으로 바뀝니다.
+- 예산이 있는 달은 `summary`에 사용률(지출 ÷ 예산 × 100)을 표시하고, 지출이 예산보다 크면 초과 금액과 함께 경고합니다.
+
+| 시험 | 결과 |
+| --- | --- |
+| 예산 500,000원, 지출 163,000원 | 사용률 32.6%, 경고 없음 |
+| 예산 150,000원, 지출 163,000원 | 사용률 108.7%, 13,000원 초과 경고 |
+| `budget list` | 다시 설정한 150,000원 한 줄만 출력 |
+| 자동 시험 | 예산 시험 1개를 추가해 18개 모두 통과 |
+
+![예산 사용률과 초과 경고](docs/screenshots/21-budget.png)
+
 ## 8. 트러블슈팅
 
 ### 8-1. `git clone`에서 Repository not found
@@ -417,5 +436,7 @@ delete --id <id>
 | 2026-12-28 | `f2072ec` | Docs: 수정과 삭제 수행 기록과 증적 추가 |
 | 2026-12-28 | `86fa1d6` | Feat: 조건별 거래 검색 구현 |
 | 2026-12-28 | `b26dcba` | Docs: 검색 수행 기록과 증적 추가 |
+| 2026-12-28 | `2bef1f4` | Feat: 월별 요약과 지출 상위 카테고리 구현 |
+| 2026-12-28 | `dc33867` | Docs: 월별 요약 수행 기록과 증적 추가 |
 
 이후 커밋은 다음 문서 갱신 때 추가합니다.
