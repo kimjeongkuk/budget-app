@@ -1,6 +1,9 @@
 """CLI 계층: 사용자가 입력한 명령과 옵션을 해석한다."""
 
 import argparse
+from pathlib import Path
+
+from budget_app.service import DEFAULT_CATEGORIES, BudgetService
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -32,5 +35,8 @@ def build_parser() -> argparse.ArgumentParser:
 def main() -> int:
     """명령을 해석하고 종료 코드를 돌려준다."""
     args = build_parser().parse_args()
+    service = BudgetService(Path(args.data_dir))
+    if service.initialize():
+        print(f"[초기화] 기본 카테고리를 만들었습니다: {', '.join(DEFAULT_CATEGORIES)}")
     print(f"[준비 중] {args.command} 명령은 아직 구현되지 않았습니다.")
     return 1  # 아직 기능이 없으므로 정상(0)으로 처리하지 않는다
