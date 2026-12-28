@@ -53,6 +53,10 @@ python -m budget_app search --from 2026-12-21 --to 2026-12-31
 python -m budget_app search --category food --type expense --tag meal
 python -m budget_app search -q 저녁
 
+# 월별 요약 (지출 상위 카테고리 기본 5개)
+python -m budget_app summary --month 2026-12
+python -m budget_app summary --month 2026-12 --top 3
+
 # 거래 수정 (옵션 방식: 입력한 항목만 바뀜)
 python -m budget_app update --id TX-000001 --amount 13000 --memo "저녁"
 
@@ -92,7 +96,7 @@ UTF-8, 헤더 포함
 | 7 | list | 완료 | 7-7 |
 | 8 | update / delete | 완료 | 7-8 |
 | 9 | search | 완료 | 7-9 |
-| 10 | summary | 예정 | |
+| 10 | summary | 완료 | 7-10 |
 | 11 | budget | 예정 | |
 | 12 | category | 예정 | |
 | 13 | import / export | 예정 | |
@@ -319,6 +323,23 @@ delete --id <id>
 
 ![조건 검색](docs/screenshots/19-search.png)
 
+### 7-10. summary: 월별 요약 (2026-12-28)
+
+- `summary --month YYYY-MM`으로 총수입, 총지출, 잔액(총수입 - 총지출)과 카테고리별 지출 TOP N을 출력합니다.
+- `--top`의 기본값은 5입니다.
+- `service.py`의 `summarize()`는 거래를 한 건씩 읽으며 합계만 누적합니다. 거래 목록을 메모리에 모으지 않습니다.
+- 결과는 `models.py`의 `Summary`에 담고, 출력 모양은 `formatter.py`의 `format_summary()`가 만듭니다.
+
+| 시험 | 결과 |
+| --- | --- |
+| 2026-12 요약 | 수입 3,000,000원, 지출 163,000원(150,000 + 13,000), 잔액 2,837,000원 |
+| `--top 1` | 지출 1위 카테고리만 출력 |
+| 거래가 없는 2026-01 | "데이터 없음" 출력 |
+| 잘못된 월 2026-13 | 오류와 힌트 출력 |
+| 자동 시험 | 요약 시험 1개를 추가해 17개 모두 통과 |
+
+![월별 요약](docs/screenshots/20-summary.png)
+
 ## 8. 트러블슈팅
 
 ### 8-1. `git clone`에서 Repository not found
@@ -394,5 +415,7 @@ delete --id <id>
 | 2026-12-28 | `aaf5ae7` | Docs: 목록 조회 수행 기록과 증적 추가 |
 | 2026-12-28 | `b7fe193` | Feat: 거래 수정과 삭제 구현 |
 | 2026-12-28 | `f2072ec` | Docs: 수정과 삭제 수행 기록과 증적 추가 |
+| 2026-12-28 | `86fa1d6` | Feat: 조건별 거래 검색 구현 |
+| 2026-12-28 | `b26dcba` | Docs: 검색 수행 기록과 증적 추가 |
 
 이후 커밋은 다음 문서 갱신 때 추가합니다.
