@@ -76,7 +76,14 @@ class TransactionRepository:
     def iter_all(self) -> Iterator[Transaction]:
         """거래를 저장된 순서대로 한 건씩 내보낸다."""
         for row in read_jsonl(self.path):
-            yield Transaction(**row)  # 딕셔너리를 Transaction으로 되돌린다
+            try:
+                item = Transaction(**row)  # 딕셔너리를 Transaction으로 되돌린다
+            except TypeError:  # 필요한 항목이 없거나 모르는 항목이 있는 경우
+                raise StorageError(
+                    f"{self.path.name}에 형식이 맞지 않는 거래가 있습니다: {row}",
+                    "그 줄의 항목을 고치거나 백업 파일로 되돌리세요.",
+                ) from None
+            yield item
 
     def last_number(self) -> int:
         """저장된 id 중 가장 큰 번호. 거래가 없으면 0."""

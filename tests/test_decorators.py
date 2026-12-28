@@ -24,6 +24,11 @@ def failure(service: BudgetService, args: argparse.Namespace) -> int:
     raise InputError("원인", "해결 방법")
 
 
+@handle_errors
+def unexpected(service: BudgetService, args: argparse.Namespace) -> int:
+    raise RuntimeError("내부 문제")
+
+
 class DecoratorTest(unittest.TestCase):
     def setUp(self) -> None:
         folder = tempfile.TemporaryDirectory()
@@ -49,6 +54,15 @@ class DecoratorTest(unittest.TestCase):
 
     def test_원래_함수의_이름을_유지한다(self) -> None:
         self.assertEqual(success.__name__, "success")
+
+    def test_예상하지_못한_오류도_스택트레이스를_보이지_않는다(self) -> None:
+        screen = io.StringIO()
+        with contextlib.redirect_stdout(screen):
+            code = unexpected(self.service, self.args)
+        self.assertEqual(code, 1)
+        self.assertNotIn("Traceback", screen.getvalue())
+        log = (self.service.data_dir / "error.log").read_text(encoding="utf-8")
+        self.assertIn("Traceback", log)
 
 
 if __name__ == "__main__":

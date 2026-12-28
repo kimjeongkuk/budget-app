@@ -2,6 +2,7 @@
 
 import argparse
 import time
+import traceback
 from collections.abc import Callable
 from datetime import datetime
 from functools import wraps
@@ -26,6 +27,15 @@ def handle_errors(func: Handler) -> Handler:
             print(f"[힌트] {error.hint}")
         except (KeyboardInterrupt, EOFError):  # 입력 도중 Ctrl+C 등으로 중단한 경우
             print("\n[취소] 저장하지 않고 종료합니다.")
+        except OSError as error:  # 권한이 없거나 다른 프로그램이 쓰는 파일
+            print(f"[오류] 파일을 읽거나 쓸 수 없습니다: {error.filename}")
+            print("[힌트] 폴더 권한과, 다른 프로그램에서 열려 있지 않은지 확인하세요.")
+        except Exception as error:  # 마지막 안전망: 미처 예상하지 못한 오류
+            print(f"[오류] 예상하지 못한 문제가 발생했습니다: {type(error).__name__}")
+            print(f"[힌트] 자세한 내용은 {service.data_dir / 'error.log'} 파일을 확인하세요.")
+            # 스택트레이스는 화면에 보이지 않고, 원인을 찾을 수 있게 파일에만 남긴다
+            with (service.data_dir / "error.log").open("a", encoding="utf-8") as file:
+                file.write(f"{datetime.now():%Y-%m-%d %H:%M:%S}\n{traceback.format_exc()}\n")
         return 1
 
     return wrapper

@@ -1,9 +1,11 @@
 """CLI 계층: 사용자가 입력한 명령과 옵션을 해석한다."""
 
 import argparse
+import re
+import sys
 from collections.abc import Callable
 from pathlib import Path
-from typing import TypeVar
+from typing import NoReturn, TypeVar
 
 from budget_app.decorators import Handler, handle_errors, log_execution
 from budget_app.formatter import format_summary, format_transaction
@@ -25,9 +27,31 @@ from budget_app.validators import (
 T = TypeVar("T")  # "검증 함수가 돌려주는 타입"을 그대로 표시하기 위한 자리
 
 
+class KoreanParser(argparse.ArgumentParser):
+    """명령을 잘못 입력했을 때 원인과 힌트를 한국어로 보여 준다."""
+
+    # argparse의 영어 오류에서 찾을 모양과 바꿀 한국어
+    MESSAGES = (
+        (r"the following arguments are required: (.+)", "필요한 항목이 없습니다: {}"),
+        (r"invalid choice: '(.*?)'", "없는 명령입니다: {}"),
+        (r"unrecognized arguments: (.+)", "알 수 없는 옵션입니다: {}"),
+        (r"argument (.+): expected one argument", "값이 빠졌습니다: {}"),
+    )
+
+    def error(self, message: str) -> NoReturn:
+        for pattern, korean in self.MESSAGES:
+            found = re.search(pattern, message)
+            if found:
+                message = korean.format(found.group(1))
+                break
+        print(f"[오류] {message}")
+        print(f"[힌트] 사용 방법 보기: {self.prog} --help")
+        sys.exit(2)  # 2: 명령을 잘못 입력했을 때 쓰는 관례적인 종료 코드
+
+
 def build_parser() -> argparse.ArgumentParser:
     """사용할 수 있는 명령과 옵션을 등록한다."""
-    parser = argparse.ArgumentParser(
+    parser = KoreanParser(
         prog="python -m budget_app",
         description="나만의 용돈 기입장",
     )
