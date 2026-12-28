@@ -67,6 +67,12 @@ python -m budget_app category list
 python -m budget_app category remove hobby
 python -m budget_app category remove rent --replace etc
 
+# CSV 내보내기 (--month 또는 --from/--to 중 하나 이상 필수)
+python -m budget_app export --out export.csv --month 2026-12
+
+# CSV 가져오기
+python -m budget_app import --from samples\import_sample.csv
+
 # 거래 수정 (옵션 방식: 입력한 항목만 바뀜)
 python -m budget_app update --id TX-000001 --amount 13000 --memo "저녁"
 
@@ -79,7 +85,7 @@ python -m budget_app --data-dir mydata add
 
 ## 5. import/export CSV 스키마
 
-UTF-8, 헤더 포함
+UTF-8, 헤더 포함. import 시험용 파일은 `samples/import_sample.csv`에 있습니다.
 
 | column | required | 설명 |
 | --- | --- | --- |
@@ -89,6 +95,14 @@ UTF-8, 헤더 포함
 | amount | Y | 양수 정수 |
 | memo | N | 문자열 |
 | tags | N | 쉼표(,) 구분 문자열 |
+
+```text
+date,type,category,amount,memo,tags
+2026-11-03,expense,food,8500,김밥,"meal,회사"
+```
+
+- 태그가 여러 개면 쉼표가 들어가므로 큰따옴표로 감쌉니다.
+- CSV에는 id가 없어 가져올 때 새 id를 붙입니다. 같은 파일을 두 번 가져오면 거래가 중복 등록됩니다.
 
 ## 6. 요구사항 진행표
 
@@ -109,7 +123,7 @@ UTF-8, 헤더 포함
 | 10 | summary | 완료 | 7-10 |
 | 11 | budget | 완료 | 7-11 |
 | 12 | category | 완료 | 7-12 |
-| 13 | import / export | 예정 | |
+| 13 | import / export | 완료 | 7-13 |
 | 14 | 데코레이터 | 예정 | |
 | 15 | 예외 처리 및 종료 코드 | 예정 | |
 | 16 | 모듈화 | 예정 | |
@@ -385,6 +399,24 @@ delete --id <id>
 
 ![카테고리 삭제와 대체](docs/screenshots/23-category-remove.png)
 
+### 7-13. import / export: CSV 가져오기와 내보내기 (2026-12-28)
+
+- `csv_io.py`가 CSV 읽기와 쓰기를 전담합니다. 읽기는 `yield`로 한 줄씩, 쓰기는 거래를 한 건씩 받아 처리합니다.
+- **export**: 기간 조건이 없으면 오류로 안내합니다. 확장자가 `.csv`가 아니면 쓰지 않아, 실수로 다른 파일을 덮어쓰는 것을 막습니다.
+- **import**: 줄마다 add와 같은 검증을 하고, 잘못된 줄만 건너뛰며 줄 번호와 이유를 출력합니다.
+- 파일이 없거나 필수 열이 없거나 UTF-8이 아니면 한 건도 추가하지 않습니다.
+
+| 시험 | 결과 |
+| --- | --- |
+| 2026-12 내보내기 | 3 records, 파일 내용 확인 |
+| 시험 파일 가져오기(5줄) | imported=3, skipped=2, 건너뛴 이유 출력 |
+| 가져온 뒤 `list` | 11월 거래 3건이 추가되어 모두 6건 |
+| 기간 없이 내보내기 | 오류와 힌트 출력 |
+| 없는 파일 가져오기 | 오류와 힌트 출력 |
+| 자동 시험 | CSV 시험 4개를 추가해 23개 모두 통과 |
+
+![CSV 내보내기와 가져오기](docs/screenshots/24-import-export.png)
+
 ## 8. 트러블슈팅
 
 ### 8-1. `git clone`에서 Repository not found
@@ -466,5 +498,7 @@ delete --id <id>
 | 2026-12-28 | `dc33867` | Docs: 월별 요약 수행 기록과 증적 추가 |
 | 2026-12-28 | `7e50b4c` | Feat: 월 예산 설정과 초과 경고 구현 |
 | 2026-12-28 | `3b02fb0` | Docs: 예산 수행 기록과 증적 추가 |
+| 2026-12-28 | `1fc60b9` | Feat: 카테고리 추가, 조회, 삭제 구현 |
+| 2026-12-28 | `1840a35` | Docs: 카테고리 관리 수행 기록과 증적 추가 |
 
 이후 커밋은 다음 문서 갱신 때 추가합니다.
