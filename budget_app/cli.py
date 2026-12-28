@@ -9,7 +9,7 @@ from typing import NoReturn, TypeVar
 
 from budget_app.backup import create_backup, restore_backup
 from budget_app.decorators import Handler, handle_errors, log_execution
-from budget_app.formatter import format_summary, format_transaction
+from budget_app.formatter import format_budgets, format_summary, format_transactions
 from budget_app.models import SearchFilter
 from budget_app.service import DEFAULT_CATEGORIES, BudgetService
 from budget_app.validators import (
@@ -166,8 +166,8 @@ def run_list(service: BudgetService, args: argparse.Namespace) -> int:
     items = service.list_recent(parse_count(args.limit))
     if not items:
         print("[안내] 등록된 거래가 없습니다. add 명령으로 추가하세요.")
-    for item in items:
-        print(format_transaction(item))
+        return 0
+    print(format_transactions(items))
     return 0
 
 
@@ -189,8 +189,8 @@ def run_search(service: BudgetService, args: argparse.Namespace) -> int:
     )
     check_period(condition.date_from, condition.date_to)
     items = service.search(condition)
-    for item in items:
-        print(format_transaction(item))
+    if items:
+        print(format_transactions(items))
     print(f"[검색 결과] {len(items)}건")
     return 0
 
@@ -218,8 +218,8 @@ def run_budget(service: BudgetService, args: argparse.Namespace) -> int:
     budgets = service.budgets.all()
     if not budgets:
         print("[안내] 설정된 예산이 없습니다. budget set 명령으로 설정하세요.")
-    for month in sorted(budgets, reverse=True):  # 최근 달부터
-        print(f"{month} | {budgets[month]:>12,}원")
+        return 0
+    print(format_budgets(budgets))
     return 0
 
 
@@ -308,7 +308,7 @@ def run_update(service: BudgetService, args: argparse.Namespace) -> int:
         raise InputError("수정할 항목이 없습니다.", "예: update --id TX-000001 --amount 13000")
     changed = service.update_transaction(args.id, changes)
     print("[수정 완료]")
-    print(format_transaction(changed))
+    print(format_transactions([changed]))
     return 0
 
 
@@ -316,7 +316,7 @@ def run_delete(service: BudgetService, args: argparse.Namespace) -> int:
     """거래 1건을 삭제한다."""
     deleted = service.delete_transaction(args.id)
     print("[삭제 완료]")
-    print(format_transaction(deleted))
+    print(format_transactions([deleted]))
     return 0
 
 
