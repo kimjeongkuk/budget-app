@@ -104,3 +104,17 @@ class BudgetService:
                 total = summary.by_category.get(item.category, 0)
                 summary.by_category[item.category] = total + item.amount
         return summary
+
+    def remove_category(self, name: str, replacement: str | None) -> int:
+        """카테고리를 삭제하고, 대체 카테고리로 옮긴 거래 수를 돌려준다."""
+        used = sum(1 for _ in self.iter_matching(SearchFilter(category=name)))
+        if used and replacement is None:
+            raise InputError(
+                f"사용 중인 카테고리라 삭제할 수 없습니다: {name} ({used}건)",
+                f"대체 카테고리를 지정하세요. 예: category remove {name} --replace etc",
+            )
+        if used and replacement is not None:
+            # 거래를 먼저 옮긴다. 도중에 멈춰도 "없는 카테고리를 쓰는 거래"는 생기지 않는다
+            self.transactions.change_category(name, replacement)
+        self.categories.remove(name)
+        return used

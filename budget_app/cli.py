@@ -17,6 +17,7 @@ from budget_app.validators import (
     parse_count,
     parse_date,
     parse_month,
+    parse_new_category,
     parse_tags,
     parse_type,
 )
@@ -65,6 +66,18 @@ def build_parser() -> argparse.ArgumentParser:
     budget_set.add_argument("--month", required=True, help="예산을 정할 월 (YYYY-MM)")
     budget_set.add_argument("--amount", required=True, help="예산 금액")
     budget_actions.add_parser("list", help="설정한 예산 조회")
+
+    # category: 이름을 생략하면(nargs="?") 실행 후 대화형으로 묻는다
+    category_parser = commands.add_parser("category", help="카테고리 관리")
+    category_actions = category_parser.add_subparsers(
+        dest="action", metavar="<action>", required=True
+    )
+    category_add = category_actions.add_parser("add", help="카테고리 추가")
+    category_add.add_argument("name", nargs="?", help="카테고리 이름 (생략하면 입력받음)")
+    category_actions.add_parser("list", help="카테고리 목록")
+    category_remove = category_actions.add_parser("remove", help="카테고리 삭제")
+    category_remove.add_argument("name", help="삭제할 카테고리 이름")
+    category_remove.add_argument("--replace", help="사용 중인 거래를 옮길 대체 카테고리")
 
     # update: 옵션 방식. 입력한 옵션의 항목만 바꾼다 (입력하지 않으면 None)
     update_parser = commands.add_parser("update", help="거래 수정 (옵션 방식)")
@@ -171,6 +184,32 @@ def run_budget(service: BudgetService, args: argparse.Namespace) -> int:
     return 0
 
 
+def run_category(service: BudgetService, args: argparse.Namespace) -> int:
+    """카테고리를 추가하거나 보여 주거나 삭제한다."""
+    names = service.categories.names()
+    if args.action == "list":
+        for name in names:
+            print(f"- {name}")
+        return 0
+    if args.action == "add":
+        if args.name is None:
+            name = ask("카테고리명", lambda text: parse_new_category(text, names))
+        else:
+            name = parse_new_category(args.name, names)
+        service.categories.add(name)
+        print(f"[저장 완료] category={name}")
+        return 0
+    # remove: 대체 카테고리는 삭제할 이름을 뺀 나머지 중에서 골라야 한다
+    name = parse_category(args.name, names)
+    others = [item for item in names if item != name]
+    replacement = optional(args.replace, lambda text: parse_category(text, others))
+    moved = service.remove_category(name, replacement)
+    if moved:
+        print(f"[이동 완료] 거래 {moved}건: {name} → {replacement}")
+    print(f"[삭제 완료] category={name}")
+    return 0
+
+
 def run_update(service: BudgetService, args: argparse.Namespace) -> int:
     """입력한 옵션만 검증해 거래를 수정한다."""
     names = service.categories.names()
@@ -221,6 +260,8 @@ def main() -> int:
             return run_summary(service, args.month, args.top)
         if args.command == "budget":
             return run_budget(service, args)
+        if args.command == "category":
+            return run_category(service, args)
         if args.command == "update":
             return run_update(service, args)
         if args.command == "delete":

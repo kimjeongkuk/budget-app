@@ -53,7 +53,10 @@ def parse_category(text: str, registered: list[str]) -> str:
     """등록된 카테고리인지 검사한다."""
     text = text.strip()
     if text not in registered:
-        raise InputError("등록되지 않은 카테고리입니다.", f"사용 가능: {', '.join(registered)}")
+        raise InputError(
+            f"등록되지 않은 카테고리입니다: {text}",
+            f"사용 가능: {', '.join(registered)} (새 카테고리는 category add로 등록)",
+        )
     return text
 
 
@@ -75,4 +78,14 @@ def parse_month(text: str) -> str:
         parse_date(f"{text}-01")  # 1일을 붙여 날짜 검사를 다시 이용한다
     except InputError:
         raise InputError("월이 올바르지 않습니다.", "YYYY-MM 형식으로 입력하세요. 예: 2024-01") from None
+    return text
+
+
+def parse_new_category(text: str, registered: list[str]) -> str:
+    """새로 등록할 카테고리 이름을 검사한다."""
+    text = text.strip()
+    if not text:
+        raise InputError("카테고리 이름이 비어 있습니다.", "한 글자 이상 입력하세요. 예: hobby")
+    if text in registered:
+        raise InputError(f"이미 있는 카테고리입니다: {text}", "category list 명령으로 목록을 확인하세요.")
     return text

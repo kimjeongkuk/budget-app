@@ -3,7 +3,7 @@
 import json
 import os
 from collections.abc import Iterable, Iterator
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from pathlib import Path
 
 from budget_app.models import Transaction
@@ -89,6 +89,14 @@ class TransactionRepository:
         """해당 거래만 빼고 파일을 다시 쓴다 (임시 파일 → 원자적 교체)."""
         rewrite_jsonl(self.path, (asdict(item) for item in self.iter_all() if item.id != id_))
 
+    def change_category(self, old: str, new: str) -> None:
+        """카테고리가 old인 거래를 모두 new로 바꾼다."""
+        rows = (
+            asdict(replace(item, category=new) if item.category == old else item)
+            for item in self.iter_all()
+        )
+        rewrite_jsonl(self.path, rows)
+
 
 class CategoryStore:
     """카테고리 저장소 (categories.jsonl)."""
@@ -101,6 +109,9 @@ class CategoryStore:
 
     def add(self, name: str) -> None:
         append_jsonl(self.path, {"name": name})
+
+    def remove(self, name: str) -> None:
+        rewrite_jsonl(self.path, [{"name": item} for item in self.names() if item != name])
 
 
 class BudgetStore:
