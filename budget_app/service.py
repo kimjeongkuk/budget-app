@@ -2,6 +2,7 @@
 
 from pathlib import Path
 
+from budget_app.models import Transaction
 from budget_app.storage import BudgetStore, CategoryStore, TransactionRepository
 
 DEFAULT_CATEGORIES = ("food", "transport", "rent", "salary", "etc")
@@ -25,3 +26,19 @@ class BudgetService:
         for name in DEFAULT_CATEGORIES:
             self.categories.add(name)
         return True
+
+    def add_transaction(
+        self, date: str, type_: str, category: str, amount: int, memo: str, tags: list[str]
+    ) -> Transaction:
+        """새 id를 붙여 거래를 저장하고, 저장한 거래를 돌려준다."""
+        transaction = Transaction(
+            id=self.transactions.next_id(),
+            type=type_,
+            date=date,
+            amount=amount,
+            category=category,
+            memo=memo,
+            tags=tags,
+        )
+        self.transactions.add(transaction)
+        return transaction

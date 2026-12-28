@@ -47,3 +47,8 @@ def parse_category(text: str, registered: list[str]) -> str:
     if text not in registered:
         raise InputError("등록되지 않은 카테고리입니다.", f"사용 가능: {', '.join(registered)}")
     return text
+
+
+def parse_tags(text: str) -> list[str]:
+    """쉼표로 구분된 태그를 리스트로 바꾼다. 빈 칸은 버린다."""
+    return [tag.strip() for tag in text.split(",") if tag.strip()]

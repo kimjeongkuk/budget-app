@@ -1,9 +1,21 @@
 """CLI 계층: 사용자가 입력한 명령과 옵션을 해석한다."""
 
 import argparse
+from collections.abc import Callable
 from pathlib import Path
+from typing import TypeVar
 
 from budget_app.service import DEFAULT_CATEGORIES, BudgetService
+from budget_app.validators import (
+    InputError,
+    parse_amount,
+    parse_category,
+    parse_date,
+    parse_tags,
+    parse_type,
+)
+
+T = TypeVar("T")  # "검증 함수가 돌려주는 타입"을 그대로 표시하기 위한 자리
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -32,11 +44,44 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def ask(label: str, parse: Callable[[str], T]) -> T:
+    """올바른 값을 입력할 때까지 다시 묻는다. parse에는 검증 함수를 넣는다."""
+    while True:
+        try:
+            return parse(input(f"{label}: "))
+        except InputError as error:
+            print(f"[오류] {error}")
+            print(f"[힌트] {error.hint}")
+
+
+def run_add(service: BudgetService) -> int:
+    """거래 정보를 차례로 입력받아 저장한다."""
+    names = service.categories.names()
+    date = ask("날짜(YYYY-MM-DD)", parse_date)
+    type_ = ask("타입(income/expense)", parse_type)
+    # lambda: 등록된 목록(names)을 함께 넘겨 검증하기 위한 짧은 함수
+    category = ask(f"카테고리({'/'.join(names)})", lambda text: parse_category(text, names))
+    amount = ask("금액(1 이상의 정수)", parse_amount)
+    memo = input("메모(없으면 엔터): ").strip()
+    tags = ask("태그(쉼표로 구분, 없으면 엔터)", parse_tags)
+
+    saved = service.add_transaction(date, type_, category, amount, memo, tags)
+    print(f"[저장 완료] id={saved.id}")
+    return 0
+
+
 def main() -> int:
     """명령을 해석하고 종료 코드를 돌려준다."""
     args = build_parser().parse_args()
     service = BudgetService(Path(args.data_dir))
     if service.initialize():
         print(f"[초기화] 기본 카테고리를 만들었습니다: {', '.join(DEFAULT_CATEGORIES)}")
+
+    if args.command == "add":
+        try:
+            return run_add(service)
+        except (KeyboardInterrupt, EOFError):  # 입력 도중 Ctrl+C 등으로 중단한 경우
+            print("\n[취소] 저장하지 않고 종료합니다.")
+            return 1
     print(f"[준비 중] {args.command} 명령은 아직 구현되지 않았습니다.")
     return 1  # 아직 기능이 없으므로 정상(0)으로 처리하지 않는다
