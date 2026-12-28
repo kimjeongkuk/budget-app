@@ -1,5 +1,6 @@
 """서비스 계층: 저장소들을 이용해 가계부의 규칙을 처리한다."""
 
+import heapq
 from pathlib import Path
 
 from budget_app.models import Transaction
@@ -42,3 +43,14 @@ class BudgetService:
         )
         self.transactions.add(transaction)
         return transaction
+
+    def list_recent(self, limit: int) -> list[Transaction]:
+        """최신순으로 limit건을 돌려준다.
+
+        nlargest는 제너레이터에서 한 건씩 받아 상위 limit건만 메모리에 남긴다.
+        거래가 100만 건이어도 전체를 리스트로 만들지 않는다.
+        """
+        # 날짜가 같으면 나중에 등록한(id가 큰) 거래를 먼저 보여 준다
+        return heapq.nlargest(
+            limit, self.transactions.iter_all(), key=lambda item: (item.date, item.id)
+        )

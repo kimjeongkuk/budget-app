@@ -5,11 +5,14 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import TypeVar
 
+from budget_app.formatter import format_transaction
 from budget_app.service import DEFAULT_CATEGORIES, BudgetService
+from budget_app.storage import StorageError
 from budget_app.validators import (
     InputError,
     parse_amount,
     parse_category,
+    parse_count,
     parse_date,
     parse_tags,
     parse_type,
@@ -33,9 +36,9 @@ def build_parser() -> argparse.ArgumentParser:
     # add: 날짜, 금액 등은 실행 후 대화형으로 묻기 때문에 옵션이 없다
     commands.add_parser("add", help="거래 추가 (대화형)")
 
-    # list: type=int 이므로 숫자가 아닌 값은 argparse가 막아 준다
+    # list: 숫자인지는 parse_count가 검사해 한국어 오류와 힌트를 보여 준다
     list_parser = commands.add_parser("list", help="거래 목록 (최신순)")
-    list_parser.add_argument("--limit", type=int, default=10, help="출력할 건수 (기본값: 10)")
+    list_parser.add_argument("--limit", default="10", help="출력할 건수 (기본값: 10)")
 
     # delete: 어떤 거래를 지울지 알아야 하므로 --id 는 필수
     delete_parser = commands.add_parser("delete", help="거래 삭제")
@@ -70,6 +73,16 @@ def run_add(service: BudgetService) -> int:
     return 0
 
 
+def run_list(service: BudgetService, limit_text: str) -> int:
+    """거래를 최신순으로 출력한다."""
+    items = service.list_recent(parse_count(limit_text))
+    if not items:
+        print("[안내] 등록된 거래가 없습니다. add 명령으로 추가하세요.")
+    for item in items:
+        print(format_transaction(item))
+    return 0
+
+
 def main() -> int:
     """명령을 해석하고 종료 코드를 돌려준다."""
     args = build_parser().parse_args()
@@ -77,11 +90,17 @@ def main() -> int:
     if service.initialize():
         print(f"[초기화] 기본 카테고리를 만들었습니다: {', '.join(DEFAULT_CATEGORIES)}")
 
-    if args.command == "add":
-        try:
+    try:
+        if args.command == "add":
             return run_add(service)
-        except (KeyboardInterrupt, EOFError):  # 입력 도중 Ctrl+C 등으로 중단한 경우
-            print("\n[취소] 저장하지 않고 종료합니다.")
-            return 1
+        if args.command == "list":
+            return run_list(service, args.limit)
+    except (InputError, StorageError) as error:  # 원인과 힌트를 가진 오류
+        print(f"[오류] {error}")
+        print(f"[힌트] {error.hint}")
+        return 1
+    except (KeyboardInterrupt, EOFError):  # 입력 도중 Ctrl+C 등으로 중단한 경우
+        print("\n[취소] 저장하지 않고 종료합니다.")
+        return 1
     print(f"[준비 중] {args.command} 명령은 아직 구현되지 않았습니다.")
     return 1  # 아직 기능이 없으므로 정상(0)으로 처리하지 않는다

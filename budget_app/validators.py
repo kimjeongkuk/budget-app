@@ -41,6 +41,14 @@ def parse_amount(text: str) -> int:
     return int(text)
 
 
+def parse_count(text: str) -> int:
+    """출력할 건수처럼 1 이상의 개수만 허용한다."""
+    text = text.strip()
+    if not (text.isascii() and text.isdigit()) or int(text) == 0:
+        raise InputError("개수가 올바르지 않습니다.", "1 이상의 정수를 입력하세요. 예: --limit 10")
+    return int(text)
+
+
 def parse_category(text: str, registered: list[str]) -> str:
     """등록된 카테고리인지 검사한다."""
     text = text.strip()
