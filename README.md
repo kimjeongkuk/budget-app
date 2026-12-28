@@ -24,6 +24,8 @@ python -m budget_app --help
 python -m budget_app <command> --help
 ```
 
+옵션은 `-limit`과 `--limit`처럼 하이픈 하나와 둘을 모두 쓸 수 있습니다. 이 문서의 예시는 `--`로 적었습니다.
+
 ## 3. 저장 파일 위치와 형식
 
 - 기본 위치: `./data` (`--data-dir` 옵션으로 변경)
@@ -207,6 +209,7 @@ date,type,category,amount,memo,tags
 | 보너스 | 반복 내역 | 완료 | 7-19 |
 | 추가 | 저장 형식 비교, 10만 건 병목 분석 | 완료 | 3-1, 7-20 |
 | 추가 | AI 사전평가와 보완 | 100% (16/16) | 7-21 |
+| 추가 | 옵션 표기 `-` 지원 | 완료 | 7-22 |
 
 ### 6-1. 미션 요구사항 대조표
 
@@ -221,7 +224,7 @@ date,type,category,amount,memo,tags
 | 수정: 옵션 방식으로 고정, 없는 id 처리 | 충족 | 7-8 |
 | 삭제: 없는 id 처리 | 충족 | 7-8 |
 | CSV 가져오기와 내보내기, 처리 건수 출력 | 충족 | 7-13 |
-| 모든 명령의 `--help`, 옵션 표기 `--` 통일 | 충족 | 7-1, 7-16 |
+| 모든 명령의 도움말, 옵션 표기 규칙 (`-`와 `--` 모두 지원) | 충족 | 7-1, 7-16, 7-22 |
 | dataclass 모델, 클래스 2개 이상 | 충족 | 7-2 |
 | 날짜, 금액, 타입, 카테고리 검증과 재입력 | 충족 | 7-3, 7-6 |
 | 파일 3개 이상으로 분리 저장, `--data-dir`로 위치 변경 | 충족 | 7-4, 7-5 |
@@ -289,7 +292,7 @@ branch 'main' set up to track 'origin/main'.
 
 - `__main__.py`: `python -m budget_app` 실행 시 가장 먼저 실행되며, `main()`의 반환값을 종료 코드로 사용합니다.
 - `cli.py`: `argparse`로 명령과 옵션을 해석합니다. `--help` 화면은 `argparse`가 만들어 줍니다.
-- 옵션 표기는 `--`로 통일했습니다.
+- 처음에는 옵션 표기를 `--`로 통일했고, 이후 `-`도 함께 지원하도록 보완했습니다(7-22).
 - 현재 등록한 명령은 `add`, `list`, `delete`이며, 실제 기능은 각 단계에서 구현합니다.
 
 | 시험 | 결과 |
@@ -721,6 +724,26 @@ python tools\benchmark.py
 
 ![사전평가 2차 100%](docs/screenshots/36-pre-evaluation-2.png)
 
+### 7-22. 옵션 표기 규칙 보완 (2026-12-28)
+
+- **발견**: 최종 점검에서 미션의 제약 사항은 "옵션 표기는 `-`로 통일"인데, 같은 문서의 실행 예시는 `--limit`, `--id`처럼 `--`를 쓰는 것을 확인했습니다. 기존 구현은 `--`만 받았습니다.
+- **판단**: 한쪽만 고르면 다른 쪽 기준에 맞지 않으므로 두 표기를 모두 지원하기로 했습니다.
+- **구현**: `KoreanParser.add_argument()`가 `--limit`을 등록할 때 `-limit`도 함께 등록합니다. 한 곳에서 처리하므로 모든 명령의 모든 옵션에 똑같이 적용되고, 새 옵션을 추가해도 자동으로 두 표기가 됩니다.
+
+```text
+> python -m budget_app list -limit 2
+> python -m budget_app list --limit 2      (두 명령의 결과가 같음)
+> python -m budget_app summary -month 2026-12 -top 1
+> python -m budget_app list -help
+  -h, --help, -help     show this help message and exit
+  --limit LIMIT, -limit LIMIT
+                        출력할 건수 (기본값: 10)
+```
+
+두 표기의 결과가 같은지 확인하는 시험 1개를 추가해 41개가 모두 통과했습니다.
+
+![두 가지 옵션 표기](docs/screenshots/37-option-style.png)
+
 ## 8. 트러블슈팅
 
 ### 8-1. `git clone`에서 Repository not found
@@ -819,8 +842,9 @@ python tools\benchmark.py
 | 2026-12-28 | `bc5d1a4` | Docs: 반복 내역 기록 추가와 README 최종 정리 |
 | 2026-12-28 | `45c10c8` | Feat: 대용량 성능 측정 도구 추가 |
 | 2026-12-28 | `4455a34` | Docs: 저장 형식 비교와 대용량 병목 분석 추가 |
+| 2026-12-28 | `0e76bc7` | Docs: 사전평가 결과와 보완 과정 추가 |
 
-이 표를 추가한 커밋은 자기 번호를 미리 알 수 없어 표에 없습니다. `git log --oneline`에서 확인할 수 있습니다.
+마지막 보완 커밋(7-22)은 자기 번호를 미리 알 수 없어 표에 없습니다. `git log --oneline`에서 확인할 수 있습니다.
 
 ## 10. 과제 목표 정리
 
